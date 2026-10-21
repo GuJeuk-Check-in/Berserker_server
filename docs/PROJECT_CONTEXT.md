@@ -278,3 +278,9 @@ docker inspect gujeuk-app-stag --format '{{.Config.Image}}'
 4. 과거 자격증명 노출 이력에 대한 정리·교체 여부는 별도 확인한다.
 
 인프라·URL·Compose·CI/CD·환경변수·DB 변경 시 이 문서를 갱신한다. **확인 날짜, 현재 코드, 실제 런타임, 미확인 사항을 구분**하고 과거 작업 이력을 현재 상태 아래 누적하지 않는다. 문서만 수정한 작업에서는 앱·DB·프록시를 재시작하거나 배포하지 않는다.
+
+## 법동
+
+- 법동 workflow는 develop→stag(8082), main→prod(8083)에 배포합니다. 서버 디렉터리는 기존 `/home/ubuntu/gujeuk-aws/{stag,prod}`를 사용합니다. 기존 .env와 별도로 .env.beopdong을 준비하며 법동 변수는 BEOPDONG_ 접두어를 사용합니다. 법동 MySQL은 기관·환경별 전용 볼륨을 사용하고 구즉의 기존 세 서비스와 볼륨 설정은 보존합니다.
+- Redis는 환경별 기존 구즉 컨테이너를 공유합니다. 구즉 LettuceConnectionFactory는 기존 DB 0을 유지하고 법동은 Spring Data Redis 설정으로 DB 1을 사용합니다. 논리 DB는 보안·자원·장애 격리가 아니며 FLUSHALL을 사용하지 않습니다. 법동 Redis 업무 기능은 아직 없습니다.
+- 법동은 `BeopdongApplication`으로 독립 실행하며 JPA·MySQL 드라이버·DataSource 설정을 추가했습니다. 업무 API·헬스체크·엔티티·마이그레이션·Redis·JWT는 없습니다. 공통 모듈도 빈 상태이고 앱 간 의존성은 없습니다.

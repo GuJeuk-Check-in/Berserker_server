@@ -107,3 +107,7 @@ Q-classes는 `src/main/generated/`에 생성됩니다. 커스텀 저장소 구�
 - DTOs는 `presentation/dto/request/`와 `presentation/dto/response/`의 record 타입
 - 예외는 도메인별 기본 예외를 상속
 - BaseIdEntity는 `@MappedSuperclass`를 통해 공통 `@Id` 필드를 제공
+
+## 법동
+
+- `apps/beopdong-api`: 법동 독립 실행 앱과 MySQL 연결 설정. 업무 API·Redis·JWT·EC2 배포는 없습니다.
