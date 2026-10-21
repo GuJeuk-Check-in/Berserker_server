@@ -278,3 +278,7 @@ docker inspect gujeuk-app-stag --format '{{.Config.Image}}'
 4. 과거 자격증명 노출 이력에 대한 정리·교체 여부는 별도 확인한다.
 
 인프라·URL·Compose·CI/CD·환경변수·DB 변경 시 이 문서를 갱신한다. **확인 날짜, 현재 코드, 실제 런타임, 미확인 사항을 구분**하고 과거 작업 이력을 현재 상태 아래 누적하지 않는다. 문서만 수정한 작업에서는 앱·DB·프록시를 재시작하거나 배포하지 않는다.
+
+## 법동
+
+- 법동은 `BeopdongApplication`으로 독립 실행하며 JPA·MySQL 드라이버·DataSource 설정을 추가했습니다. 업무 API·헬스체크·엔티티·마이그레이션·Redis·JWT는 없습니다. 공통 모듈도 빈 상태이고 앱 간 의존성은 없습니다.
