@@ -110,4 +110,4 @@ Q-classes는 `src/main/generated/`에 생성됩니다. 커스텀 저장소 구�
 
 ## 법동
 
-- `apps/beopdong-api`: 법동 독립 실행 앱과 MySQL 연결 설정. 업무 API·Redis·JWT·EC2 배포는 없습니다.
+- `apps/beopdong-api`: 법동 독립 실행 앱과 MySQL 연결 설정. 기관 로그인 API·JWT 인증·Redis 기반 Refresh Token 저장을 제공합니다.
