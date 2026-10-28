@@ -281,4 +281,4 @@ docker inspect gujeuk-app-stag --format '{{.Config.Image}}'
 
 ## 법동
 
-- 법동 workflow는 Compose 렌더링 후 JWT 키 길이를 검사하고, 잘못된 키이면 앱 교체 전에 중단합니다. 예시의 `change-me-` 값도 배포 전에 거부합니다.
+- 법동 workflow는 Compose 렌더링 후 JWT 키의 공백 여부와 UTF-8 바이트 길이를 검사하고, 공백만 있거나 64바이트 미만이면 앱 교체 전에 중단합니다. 키 자체를 trim하거나 출력하지 않습니다. 예시의 `change-me-` 값도 배포 전에 거부합니다.
