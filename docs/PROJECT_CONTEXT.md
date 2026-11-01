@@ -281,6 +281,4 @@ docker inspect gujeuk-app-stag --format '{{.Config.Image}}'
 
 ## 법동
 
-- 법동 workflow는 develop→stag(8082), main→prod(8083)에 배포합니다. 서버 디렉터리는 기존 `/home/ubuntu/gujeuk-aws/{stag,prod}`를 사용합니다. 기존 .env와 별도로 .env.beopdong을 준비하며 법동 전용 변수는 BEOPDONG_ 접두어를 사용하며, JWT 키는 JWT_SECRET_KEY를 사용합니다. 법동 MySQL은 기관·환경별 전용 볼륨을 사용하고 구즉의 기존 세 서비스와 볼륨 설정은 보존합니다.
-- Redis는 환경별 기존 구즉 컨테이너를 공유합니다. 구즉 LettuceConnectionFactory는 기존 DB 0을 유지하고 법동은 Spring Data Redis 설정으로 DB 1을 사용합니다. 논리 DB는 보안·자원·장애 격리가 아니며 FLUSHALL을 사용하지 않습니다. 법동은 Redis에 Refresh Token을 저장합니다.
-- 법동은 `BeopdongApplication`으로 독립 실행하며 JPA·MySQL 드라이버·DataSource 설정을 추가했습니다. JWT 인증을 제공하며, RefreshToken은 @RedisHash("RefreshToken") 모델로 Redis에 저장합니다. 헬스체크·마이그레이션은 없습니다. JWT 키는 JWT_SECRET_KEY를 사용합니다. 공통 모듈도 빈 상태이고 앱 간 의존성은 없습니다.
+- 법동 workflow는 Compose 렌더링 후 JWT 키의 공백 여부와 UTF-8 바이트 길이를 검사하고, 공백만 있거나 64바이트 미만이면 앱 교체 전에 중단합니다. 키 자체를 trim하거나 출력하지 않습니다. 예시의 `change-me-` 값도 배포 전에 거부합니다.
