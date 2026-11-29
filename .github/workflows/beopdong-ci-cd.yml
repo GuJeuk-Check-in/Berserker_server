@@ -2,32 +2,24 @@ name: Beopdong CI/CD
 
 on:
   push:
-    branches: ["main", "develop"]
+    branches: ["main"]
     paths:
       - "apps/beopdong-api/**"
-      - "shared/**"
       - "ops/beopdong/**"
-      - "build.gradle"
-      - "settings.gradle"
       - "gradle/**"
       - "gradlew"
       - ".github/workflows/beopdong-ci-cd.yml"
-      - ".dockerignore"
-      - "ops/gujeuk/Caddyfile"
+      - "ops/aws/Caddyfile"
   pull_request:
-    branches: ["main", "develop"]
+    branches: ["main"]
     paths:
       - "apps/beopdong-api/**"
-      - "shared/**"
       - "ops/beopdong/**"
-      - "build.gradle"
-      - "settings.gradle"
       - "gradle/**"
       - "gradlew"
       - ".github/workflows/beopdong-ci-cd.yml"
-      - ".dockerignore"
-      - "ops/gujeuk/Caddyfile"
-  # 수동 실행은 검증만 수행합니다. 배포는 develop/main push에서만 실행합니다.
+      - "ops/aws/Caddyfile"
+  # 수동 실행은 검증만 수행합니다. 배포는 main push에서만 실행합니다.
   workflow_dispatch:
 
 permissions:
@@ -59,11 +51,11 @@ jobs:
 
       - name: Compile source for PR verification
         if: github.event_name == 'pull_request'
-        run: ./gradlew :apps:beopdong-api:compileJava
+        run: ./gradlew -p apps/beopdong-api compileJava
 
       - name: Build bootJar for deployment flows
         if: github.event_name != 'pull_request'
-        run: ./gradlew :apps:beopdong-api:bootJar -x test
+        run: ./gradlew -p apps/beopdong-api bootJar -x test
 
       - name: Upload bootJar artifact
         if: github.event_name != 'pull_request'
@@ -76,11 +68,10 @@ jobs:
   package-image:
     name: Package Deployment Image
     needs: verify
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       image_ref: ${{ steps.meta.outputs.image_ref }}
-      deploy_target: ${{ steps.meta.outputs.deploy_target }}
 
     steps:
       - name: Checkout
@@ -97,15 +88,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ "${GITHUB_REF_NAME}" = "main" ]; then
-            DEPLOY_TARGET="prod"
-          else
-            DEPLOY_TARGET="stag"
-          fi
-          IMAGE_REF="ghcr.io/gujeuk-check-in/beopdong-api:${DEPLOY_TARGET}-${GITHUB_SHA}"
-
-          echo "deploy_target=${DEPLOY_TARGET}" >> "$GITHUB_OUTPUT"
-          echo "image_ref=${IMAGE_REF}" >> "$GITHUB_OUTPUT"
+          echo "image_ref=ghcr.io/gujeuk-check-in/beopdong-api:prod-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
 
       - name: Login to GHCR
         uses: docker/login-action@v3
@@ -115,7 +98,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build deployment image
-        run: docker build --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" -f apps/beopdong-api/Dockerfile -t "${{ steps.meta.outputs.image_ref }}" .
+        run: docker build --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" -t "${{ steps.meta.outputs.image_ref }}" apps/beopdong-api
 
       - name: Push deployment image
         run: docker push "${{ steps.meta.outputs.image_ref }}"
@@ -123,30 +106,17 @@ jobs:
   deploy:
     name: Deploy to AWS EC2
     needs: [verify, package-image]
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # 구즉 stag 배포와 같은 EC2에서 동시에 기동하지 않도록 공통 그룹을 사용합니다.
+    # 구즉 prod 배포와 같은 EC2에서 동시에 기동하지 않도록 공통 그룹을 사용합니다.
     concurrency:
-      group: gujeuk-aws-deploy-${{ needs.package-image.outputs.deploy_target }}
+      group: gujeuk-aws-deploy-prod
       cancel-in-progress: false
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Set deployment target
-        id: target
-        run: |
-          set -euo pipefail
-
-          DEPLOY_TARGET="${{ needs.package-image.outputs.deploy_target }}"
-          echo "remote_dir=/home/ubuntu/gujeuk-aws/${DEPLOY_TARGET}" >> "$GITHUB_OUTPUT"
-          if [ "$DEPLOY_TARGET" = "prod" ]; then
-            echo "local_port=8083" >> "$GITHUB_OUTPUT"
-          else
-            echo "local_port=8082" >> "$GITHUB_OUTPUT"
-          fi
 
       - name: Copy docker-compose file to EC2
         uses: appleboy/scp-action@v0.1.7
@@ -154,49 +124,33 @@ jobs:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          source: "ops/gujeuk/docker-compose.aws.yml,ops/beopdong/docker-compose.aws.yml,ops/gujeuk/Caddyfile"
-          target: "/tmp/beopdong-deploy-${{ needs.package-image.outputs.deploy_target }}"
+          source: "ops/beopdong/docker-compose.aws.yml,ops/aws/Caddyfile"
+          target: "/tmp/beopdong-deploy-${{ github.run_id }}-${{ github.run_attempt }}"
           strip_components: 1
 
       - name: Deploy application
         uses: appleboy/ssh-action@v1.0.3
         env:
           IMAGE_REF: ${{ needs.package-image.outputs.image_ref }}
-          REMOTE_DIR: ${{ steps.target.outputs.remote_dir }}
-          LOCAL_PORT: ${{ steps.target.outputs.local_port }}
-          DEPLOY_TARGET: ${{ needs.package-image.outputs.deploy_target }}
+          STAGING_DIR: /tmp/beopdong-deploy-${{ github.run_id }}-${{ github.run_attempt }}
           GHCR_ACTOR: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          envs: IMAGE_REF,REMOTE_DIR,LOCAL_PORT,DEPLOY_TARGET,GHCR_ACTOR,GHCR_TOKEN
+          envs: IMAGE_REF,STAGING_DIR,GHCR_ACTOR,GHCR_TOKEN
           command_timeout: 14m
           script: |
             set -euo pipefail
             umask 077
 
             # 두 기관 및 prod/stag의 기동이 같은 EC2 자원을 동시에 소모하지 않도록 직렬화합니다.
-            mkdir -p "$REMOTE_DIR"
+            export DEPLOY_TARGET=prod LOCAL_PORT=8083
+            cd /home/ubuntu/gujeuk-aws/prod
             exec 9>/home/ubuntu/gujeuk-aws/.deploy.lock
             flock -w 300 9
 
-            CADDY_SOURCE="/tmp/beopdong-deploy-${DEPLOY_TARGET}/gujeuk/Caddyfile"
-            CADDY_FILE=/home/ubuntu/gujeuk-aws/proxy/Caddyfile
-            docker exec -i gujeuk-aws-caddy \
-              caddy validate --config - --adapter caddyfile < "$CADDY_SOURCE"
-            cp "$CADDY_FILE" "$CADDY_FILE.bak"
-            cat "$CADDY_SOURCE" > "$CADDY_FILE"
-            if ! docker exec gujeuk-aws-caddy \
-              caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile; then
-              cat "$CADDY_FILE.bak" > "$CADDY_FILE"
-              docker exec gujeuk-aws-caddy \
-                caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
-              exit 1
-            fi
-
-            cd "$REMOTE_DIR"
             test -f .env
             test -f .env.beopdong || { echo '.env.beopdong을 먼저 준비하세요.'; exit 1; }
             test "$(stat -c '%a' .env.beopdong)" = "600"
@@ -204,9 +158,8 @@ jobs:
               echo '법동 예시 비밀번호를 실제 값으로 변경하세요.'
               exit 1
             fi
-            cp "/tmp/beopdong-deploy-${DEPLOY_TARGET}/gujeuk/docker-compose.aws.yml" docker-compose.yml
-            cp "/tmp/beopdong-deploy-${DEPLOY_TARGET}/beopdong/docker-compose.aws.yml" docker-compose.beopdong.yml
-            rm -rf "/tmp/beopdong-deploy-${DEPLOY_TARGET}"
+            test -f docker-compose.yml
+            cp "$STAGING_DIR/beopdong/docker-compose.aws.yml" docker-compose.beopdong.yml
 
             export BEOPDONG_APP_IMAGE="$IMAGE_REF"
             export DD_ENV="$DEPLOY_TARGET"
@@ -272,8 +225,23 @@ jobs:
             test "$AVAILABLE_KIB" -ge 2097152
 
             export DOCKER_CONFIG="$(mktemp -d)"
-            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+            trap 'rm -rf "$DOCKER_CONFIG" "$STAGING_DIR"' EXIT
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_ACTOR" --password-stdin
+            CADDY_SOURCE="$STAGING_DIR/aws/Caddyfile"
+            CADDY_FILE=/home/ubuntu/gujeuk-aws/proxy/Caddyfile
+            if ! cmp -s "$CADDY_SOURCE" "$CADDY_FILE"; then
+              docker exec -i gujeuk-aws-caddy \
+                caddy validate --config - --adapter caddyfile < "$CADDY_SOURCE"
+              cp "$CADDY_FILE" "$CADDY_FILE.bak"
+              cat "$CADDY_SOURCE" > "$CADDY_FILE"
+              if ! docker exec gujeuk-aws-caddy \
+                caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile; then
+                cat "$CADDY_FILE.bak" > "$CADDY_FILE"
+                docker exec gujeuk-aws-caddy \
+                  caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+                exit 1
+              fi
+            fi
             docker compose --env-file .env --env-file .env.beopdong pull beopdong-app
             docker compose --env-file .env --env-file .env.beopdong up -d --no-deps --no-recreate beopdong-mysql
             for i in $(seq 1 60); do

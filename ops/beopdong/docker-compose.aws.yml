@@ -1,4 +1,4 @@
-# ops/gujeuk/docker-compose.aws.yml과 합쳐 환경당 하나의 Compose 프로젝트로 실행합니다.
+# EC2 운영 디렉터리의 기존 docker-compose.yml과 함께 실행합니다.
 services:
   beopdong-app:
     image: ${BEOPDONG_APP_IMAGE:?BEOPDONG_APP_IMAGE is required}

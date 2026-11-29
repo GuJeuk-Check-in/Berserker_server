@@ -2,8 +2,7 @@ FROM eclipse-temurin:17-jre
 
 WORKDIR /app
 
-ARG JAR_FILE=apps/beopdong-api/build/libs/beopdong-api.jar
-COPY ${JAR_FILE} app.jar
+COPY build/libs/beopdong-api.jar app.jar
 
 ENV JAVA_OPTS=""
 

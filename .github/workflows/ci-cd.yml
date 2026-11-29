@@ -3,14 +3,17 @@ name: Gujeuk CI/CD
 on:
   push:
     branches: ["main", "develop"]
-    paths-ignore:
-      - "docs/**"
-      - "**/*.md"
-      # 앱 배포와 무관한 경로. 여기만 바뀐 푸시는 앱을 재빌드·재배포하지 않는다.
-      # ops/aws 는 배포 job 이 docker-compose.aws.yml 을 EC2 로 복사하므로 제외하지 않는다.
-      - "monitor-bot/**"
-      - "ops/monitoring/**"
-      - ".github/ISSUE_TEMPLATE/**"
+    # 루트 구즉 앱과 운영 Compose의 입력이 변경될 때만 배포합니다.
+    paths:
+      - "src/**"
+      - "build.gradle*"
+      - "settings.gradle*"
+      - "gradle.properties"
+      - "gradle/**"
+      - "gradlew"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "ops/aws/docker-compose.aws.yml"
   pull_request:
     branches: ["main", "develop"]
   workflow_dispatch:
