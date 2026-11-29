@@ -7,6 +7,10 @@ import com.example.burserker.beopdong.domain.organ.service.auth.ChangePasswordSe
 import com.example.burserker.beopdong.domain.organ.service.auth.LoginOrganService;
 import com.example.burserker.beopdong.domain.organ.presentation.dto.response.UsageStatusResponse;
 import com.example.burserker.beopdong.domain.organ.service.QueryUsageStatusService;
+import com.example.burserker.beopdong.domain.organ.service.DailyLogExcelOutPutService;
+import com.example.burserker.beopdong.domain.organ.service.MonthlyLogExcelOutPutService;
+import com.example.burserker.beopdong.domain.organ.service.HalfYearLogExcelOutPutService;
+import com.example.burserker.beopdong.domain.organ.service.UserExcelOutPutService;
 import com.example.burserker.beopdong.domain.organ.presentation.dto.response.CompletedUsagePageResponse;
 import com.example.burserker.beopdong.domain.organ.service.QueryCompletedUsageService;
 import com.example.burserker.beopdong.domain.organ.presentation.dto.request.UpdateCompletedUsageRequest;
@@ -31,6 +35,10 @@ public class OrganController {
     private final QueryCompletedUsageService queryCompletedUsageService;
     private final UpdateCompletedUsageService updateCompletedUsageService;
     private final EndPurposeUsageService endPurposeUsageService;
+    private final DailyLogExcelOutPutService dailyLogExcelOutPutService;
+    private final MonthlyLogExcelOutPutService monthlyLogExcelOutPutService;
+    private final HalfYearLogExcelOutPutService halfYearLogExcelOutPutService;
+    private final UserExcelOutPutService userExcelOutPutService;
 
     @PostMapping
     public TokenResponse login(@RequestBody @Valid LoginOrganRequest request) {
@@ -67,6 +75,26 @@ public class OrganController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void endPurposeUsage(@PathVariable Long usageId) {
         endPurposeUsageService.execute(usageId);
+    }
+
+    @GetMapping("/excel/log/{yearMonthDay}")
+    public ResponseEntity<byte[]> exportDayExcel(@PathVariable String yearMonthDay) {
+        return dailyLogExcelOutPutService.execute(yearMonthDay);
+    }
+
+    @GetMapping("/excel/log/month/{yearMonth}")
+    public ResponseEntity<byte[]> exportMonthExcel(@PathVariable String yearMonth) {
+        return monthlyLogExcelOutPutService.execute(yearMonth);
+    }
+
+    @GetMapping("/excel/log/half/{year}")
+    public ResponseEntity<byte[]> exportHalfExcel(@PathVariable String year) {
+        return halfYearLogExcelOutPutService.execute(year);
+    }
+
+    @GetMapping("/excel/user/{yearMonth}")
+    public ResponseEntity<byte[]> exportUserExcel(@PathVariable String yearMonth) {
+        return userExcelOutPutService.execute(yearMonth);
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
