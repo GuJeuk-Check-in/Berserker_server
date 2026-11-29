@@ -1,6 +1,9 @@
 package com.example.burserker.beopdong.domain.log.presentation.dto.response;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
+
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 public record OrganLogListResponse(
@@ -10,7 +13,8 @@ public record OrganLogListResponse(
         int totalPages,
         boolean last
 ) {
-    public record LogPreview(Long id, String name, LocalDate visitDate, List<Long> purpose) {
+    public record LogPreview(Long id, String name, LocalDate visitDate,
+                             @JsonFormat(pattern = "HH:mm") LocalTime visitTime, List<Long> purpose) {
     }
 
     public record PageableResponse(int pageNumber, int pageSize) {
