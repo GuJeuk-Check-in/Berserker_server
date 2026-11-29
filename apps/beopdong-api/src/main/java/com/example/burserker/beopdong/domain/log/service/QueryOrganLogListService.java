@@ -33,7 +33,7 @@ public class QueryOrganLogListService {
                     .filter(purpose -> purpose.getLog().getId().equals(log.getId()))
                     .map(purpose -> purpose.getPurpose().getId()).sorted().toList();
             return new OrganLogListResponse.LogPreview(log.getId(), log.getName(), log.getVisitAt().toLocalDate(),
-                    log.getVisitAt().toLocalTime(), purposes);
+                    log.getVisitAt().toLocalTime(), purposes, log.isCheckedOut());
         }).toList();
         return new OrganLogListResponse(content, new OrganLogListResponse.PageableResponse(page, size),
                 logs.getTotalElements(), logs.getTotalPages(), logs.isLast());

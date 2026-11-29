@@ -1,7 +1,10 @@
 package com.example.burserker.gujeuk.domain.purpose.presentation;
 
 import com.example.burserker.gujeuk.domain.purpose.presentation.dto.request.PurposeRequest;
+import com.example.burserker.gujeuk.domain.purpose.presentation.dto.request.SubPurposeRequest;
+import com.example.burserker.gujeuk.domain.purpose.presentation.dto.request.SubPurposeUpdateRequest;
 import com.example.burserker.gujeuk.domain.purpose.presentation.dto.response.PurposeResponse;
+import com.example.burserker.gujeuk.domain.purpose.presentation.dto.response.PurposeWithSubListResponse;
 import com.example.burserker.gujeuk.domain.purpose.presentation.dto.request.PurposeMoveRequest;
 import com.example.burserker.gujeuk.domain.purpose.service.*;
 import com.example.burserker.gujeuk.global.security.auth.CustomUserDetails;
@@ -20,8 +23,12 @@ public class PurposeController {
     private final CreatePurposeService createPurposeService;
     private final UpdatePurposeService updatePurposeService;
     private final DeletePurposeService deletePurposeService;
-    private final QueryPurposeListService queryPurposeListService;
     private final MovePurposeService movePurposeService;
+    private final CreateSubPurposeService createSubPurposeService;
+    private final DeleteSubPurposeService deleteSubPurposeService;
+    private final UpdateSubPurposeService updateSubPurposeService;
+    private final QueryPurposeListService queryPurposeListService;
+    private final QueryPurposeWithSubListService queryPurposeWithSubListService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -30,6 +37,15 @@ public class PurposeController {
             @RequestBody @Valid PurposeRequest request
     ) {
         createPurposeService.execute(userDetails.organ().getId(), request);
+    }
+
+    @PostMapping("/sub")
+    @ResponseStatus(HttpStatus.CREATED)
+    public void createSubPurpose(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestBody @Valid SubPurposeRequest request
+    ) {
+        createSubPurposeService.execute(userDetails.organ().getId(), request);
     }
 
     @PatchMapping("/{id}")
@@ -41,6 +57,15 @@ public class PurposeController {
         updatePurposeService.execute(userDetails.organ().getId(), id, purposeRequest);
     }
 
+    @PatchMapping("/sub/{id}")
+    public void updateSubPurpose(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id,
+            @RequestBody @Valid SubPurposeUpdateRequest request
+    ) {
+        updateSubPurposeService.execute(userDetails.organ().getId(), id, request);
+    }
+
     @DeleteMapping("/{id}")
     public void deletePurpose(
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -49,9 +74,23 @@ public class PurposeController {
         deletePurposeService.execute(userDetails.organ().getId(), id);
     }
 
+    @DeleteMapping("/sub/{id}")
+    public void deleteSubPurpose(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id
+    ) {
+        deleteSubPurposeService.execute(userDetails.organ().getId(), id);
+    }
+
+    // 기존 앱(Flutter V1·V2, 체크인 웹) 호환용 배열 응답. 전환이 끝나면 제거한다.
     @GetMapping("/all")
     public List<PurposeResponse> queryAllPurpose() {
         return queryPurposeListService.execute();
+    }
+
+    @GetMapping("/all/with-sub")
+    public PurposeWithSubListResponse queryAllPurposeWithSub() {
+        return queryPurposeWithSubListService.execute();
     }
 
     @PatchMapping("/move")

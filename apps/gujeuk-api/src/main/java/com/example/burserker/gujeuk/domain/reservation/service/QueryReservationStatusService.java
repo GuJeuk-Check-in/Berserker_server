@@ -1,9 +1,11 @@
 package com.example.burserker.gujeuk.domain.reservation.service;
 
-import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeRepository;
-import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeReservationRepository;
+import com.example.burserker.gujeuk.domain.purpose.domain.ReservationTarget;
 import com.example.burserker.gujeuk.domain.purpose.domain.enums.ReservationStatus;
 import com.example.burserker.gujeuk.domain.purpose.domain.enums.ReservationTime;
+import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeReservationRepository;
+import com.example.burserker.gujeuk.domain.purpose.facade.ReservationTargetFacade;
+import com.example.burserker.gujeuk.domain.reservation.presentation.dto.response.ReservationFacilityResponse;
 import com.example.burserker.gujeuk.domain.reservation.presentation.dto.response.ReservationResponse;
 import com.example.burserker.gujeuk.domain.reservation.presentation.dto.response.ReservationStatusResponse;
 import lombok.RequiredArgsConstructor;
@@ -22,11 +24,24 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class QueryReservationStatusService {
 
-    private final PurposeReservationRepository purposeReservationRepository;
-    private final PurposeRepository purposeRepository;
+    private static final Long GUJEUK_ORGAN_ID = 1L;
 
+    private final PurposeReservationRepository purposeReservationRepository;
+    private final ReservationTargetFacade reservationTargetFacade;
+
+    // 관리자 화면: 토큰의 기관 현황을 전화번호까지 보여준다
     @Transactional(readOnly = true)
     public ReservationStatusResponse execute(Long organId) {
+        return query(organId, true);
+    }
+
+    // 로그인 없는 예약 현황판: 구즉 기관 현황을 전화번호 없이 보여준다
+    @Transactional(readOnly = true)
+    public ReservationStatusResponse executeForPublicBoard() {
+        return query(GUJEUK_ORGAN_ID, false);
+    }
+
+    private ReservationStatusResponse query(Long organId, boolean includePhone) {
 
         LocalDateTime dateTime = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
         LocalDate today = dateTime.toLocalDate();
@@ -35,9 +50,14 @@ public class QueryReservationStatusService {
         List<ReservationResponse> reservations = purposeReservationRepository
                 .findAllByPurposeOrganIdAndReservationDateOrderByStartTimeAsc(organId, today)
                 .stream()
-                .map(ReservationResponse::from)
+                .map(includePhone ? ReservationResponse::from : ReservationResponse::withoutPhone)
                 .toList();
 
+        // 예약 가능 단위: RESERVATION 상위 + SUB_INCLUDE 상위의 예약 가능 하위
+        List<ReservationTarget> targets = reservationTargetFacade.getReservableTargets(organId);
+        List<ReservationFacilityResponse> facilities = targets.stream()
+                .map(ReservationFacilityResponse::from)
+                .toList();
 
         Optional<ReservationTime> currentSlot = findCurrentSlot(now);
 
@@ -46,17 +66,13 @@ public class QueryReservationStatusService {
                         .countByPurposeOrganIdAndReservationDateAndStartTime(organId, today, slot))
                 .orElse(0);
 
-
-        int reservedRequiredCount = currentSlot
-                .map(slot -> purposeReservationRepository
-                        .countByPurposeOrganIdAndReservationDateAndStartTimeAndPurposeReservationStatus(
-                                organId, today, slot, ReservationStatus.RESERVATION))
+        int reservedTargetCount = currentSlot
+                .map(slot -> purposeReservationRepository.countReservableUnitReservations(
+                        organId, today, slot, ReservationStatus.RESERVATION, ReservationStatus.SUB_INCLUDE))
                 .orElse(0);
 
-        int requiredCount = purposeRepository.countByOrganIdAndReservationStatus(
-                organId, ReservationStatus.RESERVATION);
-
-        return new ReservationStatusResponse(inUseCount, requiredCount - reservedRequiredCount, reservations);
+        return new ReservationStatusResponse(
+                inUseCount, targets.size() - reservedTargetCount, facilities, reservations);
     }
 
     private Optional<ReservationTime> findCurrentSlot(LocalTime now) {

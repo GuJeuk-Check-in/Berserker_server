@@ -14,7 +14,8 @@ public record OrganLogListResponse(
         boolean last
 ) {
     public record LogPreview(Long id, String name, LocalDate visitDate,
-                             @JsonFormat(pattern = "HH:mm") LocalTime visitTime, List<Long> purpose) {
+                             @JsonFormat(pattern = "HH:mm") LocalTime visitTime,
+                             List<Long> purpose, boolean checkedOut) {
     }
 
     public record PageableResponse(int pageNumber, int pageSize) {
