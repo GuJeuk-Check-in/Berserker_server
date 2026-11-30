@@ -50,10 +50,7 @@ logging:
     org.hibernate.orm.jdbc.bind: TRACE
 
 cors:
-  allowed-origins:
-    prod-url: ${PROD_BASE_URL}
-    stag-url: ${STAG_BASE_URL}
-    test-url: ${TEST_URL}
+  allowed-origins: ${GUJEUK_CORS_ALLOWED_ORIGINS}
 
 management:
   endpoints:
