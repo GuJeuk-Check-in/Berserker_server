@@ -17,6 +17,7 @@ public enum ErrorCode {
     SAME_OLD_PASSWORD(400, "기존 비밀번호와 동일한 비밀번호로 변경할 수 없습니다."),
     INVALID_PASSWORD_CONFIRM(400, "비밀번호 확인이 일치하지 않습니다."),
 
+    INVALID_EXCEL_HALF(400, "반기는 1 또는 2만 입력할 수 있습니다."),
     INVALID_EXCEL_DATE(400, "유효하지 않은 날짜 형식입니다."),
     EXCEL_GENERATION_FAILED(507, "엑셀 파일 생성 중 오류가 발생했습니다."),
 
