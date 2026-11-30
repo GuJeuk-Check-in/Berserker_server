@@ -2,6 +2,7 @@ package com.example.burserker.gujeuk.domain.purpose.domain;
 
 import static com.querydsl.core.types.PathMetadataFactory.*;
 
+import com.example.burserker.gujeuk.domain.purpose.domain.enums.ReservationTime;
 import com.querydsl.core.types.dsl.*;
 
 import com.querydsl.core.types.PathMetadata;
@@ -39,11 +40,7 @@ public class QPurposeReservation extends EntityPathBase<PurposeReservation> {
 
     public final DatePath<java.time.LocalDate> reservationDate = createDate("reservationDate", java.time.LocalDate.class);
 
-    public final NumberPath<Long> slotSubPurposeId = createNumber("slotSubPurposeId", Long.class);
-
-    public final EnumPath<com.example.burserker.gujeuk.domain.purpose.domain.enums.ReservationTime> startTime = createEnum("startTime", com.example.burserker.gujeuk.domain.purpose.domain.enums.ReservationTime.class);
-
-    public final QSubPurpose subPurpose;
+    public final EnumPath<ReservationTime> startTime = createEnum("startTime", ReservationTime.class);
 
     public final com.example.burserker.gujeuk.domain.user.domain.QUser user;
 
@@ -66,7 +63,6 @@ public class QPurposeReservation extends EntityPathBase<PurposeReservation> {
     public QPurposeReservation(Class<? extends PurposeReservation> type, PathMetadata metadata, PathInits inits) {
         super(type, metadata, inits);
         this.purpose = inits.isInitialized("purpose") ? new QPurpose(forProperty("purpose"), inits.get("purpose")) : null;
-        this.subPurpose = inits.isInitialized("subPurpose") ? new QSubPurpose(forProperty("subPurpose"), inits.get("subPurpose")) : null;
         this.user = inits.isInitialized("user") ? new com.example.burserker.gujeuk.domain.user.domain.QUser(forProperty("user"), inits.get("user")) : null;
     }
 
