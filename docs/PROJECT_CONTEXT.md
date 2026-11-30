@@ -2,7 +2,7 @@
 
 ## 구즉·법동 CORS 설정 (#223)
 
-각 앱은 쉼표로 구분한 프런트 Origin 목록을 읽는다. EC2의 `/home/ubuntu/gujeuk-aws/{stag,prod}/.env`에 `GUJEUK_CORS_ALLOWED_ORIGINS`를, 같은 디렉터리의 `.env.beopdong`에 `BEOPDONG_CORS_ALLOWED_ORIGINS`를 설정한다. 배포 전에 각 환경의 구즉 기존 세 URL 변수에 들어 있던 모든 주소와 기존 코드의 허용 주소를 새 목록에 포함한다. 기관별 예시는 `ops/gujeuk`와 `ops/beopdong`의 환경 파일 예시에 있다. 변경한 값은 해당 앱 컨테이너가 재생성될 때 반영된다.
+각 앱은 쉼표로 구분한 프런트 Origin 목록을 읽는다. EC2의 `/home/ubuntu/gujeuk-aws/{stag,prod}/.env`에 `GUJEUK_CORS_ALLOWED_ORIGINS`를, 같은 디렉터리의 `.env.beopdong`에 `BEOPDONG_CORS_ALLOWED_ORIGINS`를 설정한다. 배포 전에 각 환경의 구즉 기존 세 URL 변수에 들어 있던 모든 주소와 기존 코드의 허용 주소를 새 목록에 포함한다. 저장소의 환경 파일 예시는 키만 제공한다. 실제 Origin 목록은 비공개 ENV에만 기록한다. 변경한 값은 해당 앱 컨테이너가 재생성될 때 반영된다.
 
 
 > 최종 갱신: 2026-11-20. 영역별 확인 시점과 저장소 설정·실제 서버 상태를 구분합니다.
@@ -131,8 +131,8 @@
 | SSH | `ssh ubuntu@3.37.79.125` |
 | 구즉 운영 API | `https://aws-api.oijwef098234.com` |
 | 구즉 스테이징 API | `https://aws-stag.oijwef098234.com` |
-| 구즉 프론트 | `https://gujeuk-check-in-fe.pages.dev` |
-| 구즉 스테이징 프론트 | `https://gujeuk-check-in-develop.pages.dev` |
+| 구즉 프론트 | 해당 환경의 비공개 ENV 참조 |
+| 구즉 스테이징 프론트 | 해당 환경의 비공개 ENV 참조 |
 | 법동 운영 API 설정 도메인 | `https://aws-beopdong-api.oijwef098234.com` |
 | 법동 스테이징 API 설정 도메인 | `https://aws-beopdong-stag-api.oijwef098234.com` |
 | 게임 API | `https://game-api.oijwef098234.com` |

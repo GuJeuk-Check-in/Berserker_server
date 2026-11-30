@@ -128,7 +128,7 @@ cp .env.example .env.local
 | `JWT_SECRET_KEY` | JWT 서명에 사용할 로컬 개발용 키 |
 | `REDIS_HOST` | `redis` |
 | `REDIS_PORT` | `6379` |
-| `GUJEUK_CORS_ALLOWED_ORIGINS` | 로컬 프론트 주소인 `http://localhost:5173` |
+| `GUJEUK_CORS_ALLOWED_ORIGINS` | 비공개 ENV에 설정한 프런트 Origin 목록 |
 | `APP_IMAGE` | `gujeuk-check-in-server:local` |
 | `APP_PORT` | `8080` |
 | `APP_CONTAINER_NAME` | `gujeuk-local-app` |
@@ -143,8 +143,8 @@ cp .env.example .env.local
 
 스테이징 환경에서 서비스를 확인할 수 있습니다.
 
-- [방문자 체크인](https://gujeuk-check-in-develop.pages.dev/check-in)
-- [관리자 로그인](https://gujeuk-check-in-develop.pages.dev/organ/login)
+- 방문자 체크인 경로: `/check-in` (스테이징 프런트 기준)
+- 관리자 로그인 경로: `/organ/login` (같은 프런트 기준)
 - [백엔드 API](https://aws-stag.oijwef098234.com)
 
 > 스테이징은 개발·검증용 환경으로, 업데이트나 점검 중에는 접속이 제한될 수 있습니다. 관리자 기능은 로그인이 필요합니다.
