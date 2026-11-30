@@ -49,9 +49,10 @@ public final class ExcelGenerator {
             }
             int top = daily ? 8 : 6;
             ReportStatistics stats = new ReportStatistics(logs, purposes);
-            renderStatistics(sheet, stats, top, daily ? "일계" : label.contains("상반기") ? "누계" : "월계", styles);
+            String period = label.contains("상반기") ? "상반기" : label.contains("하반기") ? "하반기" : "월간";
+            renderStatistics(sheet, stats, top, daily ? "일계" : !"월간".equals(period) ? "누계" : "월계", styles);
             if (daily) renderDailyBlanks(sheet, 18, styles);
-            else renderOperatingDays(sheet, 16, label.contains("상반기") ? "상반기" : "월간", stats, periodDays, styles);
+            else renderOperatingDays(sheet, 16, period, stats, periodDays, styles);
             sheet.setDisplayGridlines(false);
             setupPrint(book, sheet, 89, lastRow, !daily);
             book.write(out);

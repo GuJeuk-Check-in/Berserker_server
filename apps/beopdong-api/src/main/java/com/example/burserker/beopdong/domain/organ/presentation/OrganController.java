@@ -88,8 +88,11 @@ public class OrganController {
     }
 
     @GetMapping("/excel/log/half/{year}")
-    public ResponseEntity<byte[]> exportHalfExcel(@PathVariable String year) {
-        return halfYearLogExcelOutPutService.execute(year);
+    public ResponseEntity<byte[]> exportHalfExcel(
+            @PathVariable String year,
+            @RequestParam(defaultValue = "1") String half
+    ) {
+        return halfYearLogExcelOutPutService.execute(year, half);
     }
 
     @GetMapping("/excel/user/{yearMonth}")
