@@ -18,7 +18,6 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -29,14 +28,8 @@ public class SecurityConfig {
     private final JwtTokenProvider jwtTokenProvider;
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint;
 
-    @Value("${cors.allowed-origins.prod-url}")
-    private String prodUrl;
-
-    @Value("${cors.allowed-origins.stag-url}")
-    private String stagUrl;
-
-    @Value("${cors.allowed-origins.test-url}")
-    private String testUrl;
+    @Value("${cors.allowed-origins}")
+    private List<String> allowedOrigins;
 
     @Bean
     public BCryptPasswordEncoder bCryptPasswordEncoder() {
@@ -78,7 +71,7 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        configuration.setAllowedOrigins(allowedOrigins());
+        configuration.setAllowedOrigins(allowedOrigins);
 
         configuration.setAllowedMethods(Arrays.asList("OPTIONS", "GET", "POST", "PUT", "PATCH", "DELETE"));
         configuration.addAllowedHeader("*");
@@ -88,38 +81,5 @@ public class SecurityConfig {
         source.registerCorsConfiguration("/**", configuration);
 
         return source;
-    }
-
-    private List<String> allowedOrigins() {
-        List<String> origins = new ArrayList<>();
-
-        addOrigins(origins, prodUrl);
-        addOrigins(origins, stagUrl);
-        addOrigins(origins, testUrl);
-        origins.add("http://localhost:5175");
-        origins.add("http://localhost:5176");
-        origins.add("https://gujeuk-check-in-user.pages.dev");
-
-        return origins;
-    }
-
-    private void addOrigins(List<String> origins, String originValues) {
-        if (originValues == null) {
-            return;
-        }
-
-        Arrays.stream(originValues.split(","))
-                .map(String::trim)
-                .filter(origin -> !origin.isBlank())
-                .map(this::removeTrailingSlash)
-                .forEach(origins::add);
-    }
-
-    private String removeTrailingSlash(String origin) {
-        while (origin.endsWith("/")) {
-            origin = origin.substring(0, origin.length() - 1);
-        }
-
-        return origin;
     }
 }
