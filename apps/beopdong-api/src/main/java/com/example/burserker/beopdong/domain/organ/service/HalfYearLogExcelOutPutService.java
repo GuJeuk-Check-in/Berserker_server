@@ -4,9 +4,8 @@ import com.example.burserker.beopdong.domain.log.domain.repository.LogRepository
 import com.example.burserker.beopdong.domain.log.domain.repository.VisitPurposeRepository;
 import com.example.burserker.beopdong.infrastructure.excel.exception.ExcelGenerationException;
 import com.example.burserker.beopdong.infrastructure.excel.exception.InvalidDateException;
+import com.example.burserker.beopdong.infrastructure.excel.exception.InvalidHalfException;
 import com.example.burserker.beopdong.infrastructure.excel.util.ExcelGenerator;
-import com.example.burserker.beopdong.global.error.exception.BeopdongException;
-import com.example.burserker.beopdong.global.error.exception.ErrorCode;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpHeaders;
@@ -29,7 +28,7 @@ public class HalfYearLogExcelOutPutService {
     @Transactional(readOnly = true)
     public ResponseEntity<byte[]> execute(String value, String half) {
         if (!"1".equals(half) && !"2".equals(half)) {
-            throw new BeopdongException(ErrorCode.INVALID_EXCEL_HALF);
+            throw InvalidHalfException.EXCEPTION;
         }
         try {
             if (!value.matches("[0-9]{4}")) throw InvalidDateException.EXCEPTION;
