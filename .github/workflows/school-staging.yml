@@ -1,0 +1,63 @@
+name: School staging deployment
+
+on:
+  workflow_call:
+    inputs:
+      service:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    environment: school-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Select public health endpoint
+        id: health
+        env:
+          SERVICE: ${{ inputs.service }}
+        run: |
+          case "$SERVICE" in
+            gujeuk) url=https://aws-stag.oijwef098234.com/purpose/all ;;
+            beopdong) url=https://aws-beopdong-stag-api.oijwef098234.com/purpose ;;
+            *) exit 1 ;;
+          esac
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Install SSH client library
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends python3-paramiko
+
+      - name: Deploy staging image through school SSH
+        env:
+          SERVICE: ${{ inputs.service }}
+          SCHOOL_SSH_USER: ${{ secrets.SCHOOL_SSH_USER }}
+          SCHOOL_SSH_PASSWORD: ${{ secrets.SCHOOL_SSH_PASSWORD }}
+          GHCR_TOKEN: ${{ github.token }}
+        run: /usr/bin/python3 ops/school/client.py
+
+      - name: Check public health endpoint
+        env:
+          HEALTH_URL: ${{ steps.health.outputs.url }}
+        run: |
+          for attempt in {1..20}; do
+            status=$(curl -s -o /dev/null -w '%{http_code}' --max-time 7 "$HEALTH_URL") || status=000
+            if [[ "$status" == 200 ]]; then
+              echo "Public health check passed on attempt $attempt."
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "Public health check failed (HTTP $status)."
+          exit 1

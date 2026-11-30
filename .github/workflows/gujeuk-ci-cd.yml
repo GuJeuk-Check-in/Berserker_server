@@ -69,7 +69,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       image_ref: ${{ steps.meta.outputs.image_ref }}
-      deploy_target: ${{ steps.meta.outputs.deploy_target }}
 
     steps:
       - name: Checkout
@@ -87,14 +86,11 @@ jobs:
           set -euo pipefail
 
           if [ "${GITHUB_REF_NAME}" = "main" ]; then
-            DEPLOY_TARGET="prod"
             IMAGE_REF="ghcr.io/gujeuk-check-in/gujeuk-check-in-server:prod-${GITHUB_SHA}"
           else
-            DEPLOY_TARGET="stag"
             IMAGE_REF="ghcr.io/gujeuk-check-in/gujeuk-check-in-server:stag-${GITHUB_SHA}"
           fi
 
-          echo "deploy_target=${DEPLOY_TARGET}" >> "$GITHUB_OUTPUT"
           echo "image_ref=${IMAGE_REF}" >> "$GITHUB_OUTPUT"
 
       - name: Login to GHCR
@@ -110,34 +106,29 @@ jobs:
       - name: Push deployment image
         run: docker push "${{ steps.meta.outputs.image_ref }}"
 
+  deploy-school:
+    needs: package-image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/school-staging.yml
+    with:
+      service: gujeuk
+
   deploy:
     name: Deploy to AWS EC2
     needs: [verify, package-image]
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
-      group: gujeuk-aws-deploy-${{ needs.package-image.outputs.deploy_target }}
+      group: gujeuk-aws-deploy-prod
       cancel-in-progress: false
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Set deployment target
-        id: target
-        run: |
-          set -euo pipefail
-
-          if [ "${{ needs.package-image.outputs.deploy_target }}" = "prod" ]; then
-            echo "remote_dir=/home/ubuntu/gujeuk-aws/prod" >> "$GITHUB_OUTPUT"
-            echo "local_port=8080" >> "$GITHUB_OUTPUT"
-            echo "public_health_url=https://aws-api.oijwef098234.com/purpose/all" >> "$GITHUB_OUTPUT"
-          else
-            echo "remote_dir=/home/ubuntu/gujeuk-aws/stag" >> "$GITHUB_OUTPUT"
-            echo "local_port=8081" >> "$GITHUB_OUTPUT"
-            echo "public_health_url=https://aws-stag.oijwef098234.com/purpose/all" >> "$GITHUB_OUTPUT"
-          fi
 
       - name: Copy docker-compose file to EC2
         uses: appleboy/scp-action@v0.1.7
@@ -146,16 +137,16 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           source: "ops/gujeuk/docker-compose.aws.yml"
-          target: "/tmp/gujeuk-deploy-${{ needs.package-image.outputs.deploy_target }}"
+          target: "/tmp/gujeuk-deploy-prod"
           strip_components: 2
 
       - name: Deploy application
         uses: appleboy/ssh-action@v1.0.3
         env:
           IMAGE_REF: ${{ needs.package-image.outputs.image_ref }}
-          REMOTE_DIR: ${{ steps.target.outputs.remote_dir }}
-          LOCAL_PORT: ${{ steps.target.outputs.local_port }}
-          DEPLOY_TARGET: ${{ needs.package-image.outputs.deploy_target }}
+          REMOTE_DIR: /home/ubuntu/gujeuk-aws/prod
+          LOCAL_PORT: "8080"
+          DEPLOY_TARGET: prod
           GHCR_ACTOR: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
@@ -207,7 +198,7 @@ jobs:
         run: |
           set -euo pipefail
           for i in $(seq 1 40); do
-            STATUS=$(curl -fs -o /dev/null -w "%{http_code}" "${{ steps.target.outputs.public_health_url }}" || echo "000")
+            STATUS=$(curl -fs -o /dev/null -w "%{http_code}" "https://aws-api.oijwef098234.com/purpose/all" || echo "000")
             if [ "$STATUS" = "200" ]; then
               echo "public health check OK (${i}번째 시도, 약 $((i * 3))초)"
               exit 0
