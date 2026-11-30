@@ -33,7 +33,7 @@ public class QPurpose extends EntityPathBase<Purpose> {
 
     public final StringPath purposeName = createString("purposeName");
 
-    public final BooleanPath reservationStatus = createBoolean("reservationStatus");
+    public final EnumPath<com.example.burserker.gujeuk.domain.purpose.domain.enums.ReservationStatus> reservationStatus = createEnum("reservationStatus", com.example.burserker.gujeuk.domain.purpose.domain.enums.ReservationStatus.class);
 
     public QPurpose(String variable) {
         this(Purpose.class, forVariable(variable), INITS);
