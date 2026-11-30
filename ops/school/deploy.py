@@ -104,7 +104,7 @@ def start(app):
             with urlopen(f"http://127.0.0.1:{app.port}{app.endpoint}", timeout=3) as response:
                 if response.status == 200:
                     break
-        except (URLError, TimeoutError):
+        except (URLError, TimeoutError, ConnectionError):
             pass
         time.sleep(2)
     else:
