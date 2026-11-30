@@ -1,5 +1,10 @@
 # GuJeuk 프로젝트 현재 상황
 
+## 구즉·법동 운영 CORS 설정 (#223)
+
+EC2의 `/home/ubuntu/gujeuk-aws/prod/.env`에 `GUJEUK_CORS_ALLOWED_ORIGINS`, 같은 디렉터리의 `.env.beopdong`에 `BEOPDONG_CORS_ALLOWED_ORIGINS`를 설정한다. 각 값은 쉼표로 구분한 허용 Origin 목록이다. 실제 주소는 비공개 ENV에만 보관한다. 운영 Compose가 해당 앱 컨테이너를 재생성하면 새 값이 적용된다.
+
+
 ## 법동 첫 운영 배포 (#219)
 
 `main`의 구즉 앱은 루트 Gradle 프로젝트에서, 법동 앱은 `apps/beopdong-api`에서 빌드한다. 구즉 워크플로의 push 필터는 루트 앱 소스·빌드 입력과 구즉 운영 Compose 변경을 감지한다. 법동 앱·배포 설정만 바뀐 커밋은 법동 이미지를 배포한다.
