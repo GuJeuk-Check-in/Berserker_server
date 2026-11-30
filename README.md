@@ -128,7 +128,7 @@ cp .env.example .env.local
 | `JWT_SECRET_KEY` | JWT 서명에 사용할 로컬 개발용 키 |
 | `REDIS_HOST` | `redis` |
 | `REDIS_PORT` | `6379` |
-| `PROD_BASE_URL`, `STAG_BASE_URL`, `TEST_URL` | 로컬 프론트 주소인 `http://localhost:5173` |
+| `GUJEUK_CORS_ALLOWED_ORIGINS` | 로컬 프론트 주소인 `http://localhost:5173` |
 | `APP_IMAGE` | `gujeuk-check-in-server:local` |
 | `APP_PORT` | `8080` |
 | `APP_CONTAINER_NAME` | `gujeuk-local-app` |

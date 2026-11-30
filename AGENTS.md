@@ -71,9 +71,8 @@ MYSQL_PASSWORD=password
 JWT_SECRET_KEY=your_secret_key
 REDIS_HOST=localhost
 REDIS_PORT=6379
-PROD_BASE_URL=https://frontend.example.com
-STAG_BASE_URL=https://staging-frontend.example.com
-TEST_URL=http://localhost:5173
+GUJEUK_CORS_ALLOWED_ORIGINS=http://localhost:5173
+BEOPDONG_CORS_ALLOWED_ORIGINS=http://localhost:5175
 ```
 
 ## 아키텍처

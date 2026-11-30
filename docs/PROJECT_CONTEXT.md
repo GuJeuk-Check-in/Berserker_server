@@ -1,5 +1,10 @@
 # 구즉·법동 프로젝트 현황
 
+## 구즉·법동 CORS 설정 (#223)
+
+각 앱은 쉼표로 구분한 프런트 Origin 목록을 읽는다. EC2의 `/home/ubuntu/gujeuk-aws/{stag,prod}/.env`에 `GUJEUK_CORS_ALLOWED_ORIGINS`를, 같은 디렉터리의 `.env.beopdong`에 `BEOPDONG_CORS_ALLOWED_ORIGINS`를 설정한다. 배포 전에 각 환경의 구즉 기존 세 URL 변수에 들어 있던 모든 주소와 기존 코드의 허용 주소를 새 목록에 포함한다. 기관별 예시는 `ops/gujeuk`와 `ops/beopdong`의 환경 파일 예시에 있다. 변경한 값은 해당 앱 컨테이너가 재생성될 때 반영된다.
+
+
 > 최종 갱신: 2026-11-20. 영역별 확인 시점과 저장소 설정·실제 서버 상태를 구분합니다.
 > 과거 변경 이력은 Git에서 확인하고, 이 문서에는 현재 구조와 작업에 필요한 내용만 유지합니다.
 
