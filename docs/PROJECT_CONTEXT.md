@@ -4,7 +4,7 @@
 
 각 앱은 쉼표로 구분한 프런트 Origin 목록을 읽습니다. 구즉은 `.env`의 `GUJEUK_CORS_ALLOWED_ORIGINS`, 법동은 `.env.beopdong`의 `BEOPDONG_CORS_ALLOWED_ORIGINS`를 사용합니다. 서버별 파일 위치는 3절을 따릅니다. 실제 Origin은 각 환경의 비공개 파일에 보관하고 앱 컨테이너를 재생성해 반영합니다.
 
-> 최종 갱신 2026-12-01. 아래 날짜가 있는 장애·검증 기록은 당시 환경 기준입니다. 학교 배포 경로의 GitHub Actions 실행 검증은 남아 있습니다.
+> 최종 갱신 2026-12-01. 아래 날짜가 있는 장애·검증 기록은 당시 환경 기준입니다. 구즉과 법동 모두 학교 자동 배포와 외부 HTTPS 응답을 확인했습니다.
 
 ## 1. 먼저 확인할 사항
 
@@ -89,10 +89,10 @@
 |---|---|
 | PR | 경로 필터에 해당하는 앱의 Java 소스 컴파일 |
 | 수동 실행 | JAR 빌드·아티팩트 업로드 |
-| `develop` push | 앱 JAR 및 GHCR `stag-<sha>` 이미지 생성 → 공통 `school-staging.yml` 호출 → 학교 앱 교체 및 외부 HTTPS 검사 |
+| `develop` push | 앱 JAR 및 GHCR `stag-<sha>` 이미지 생성 → 기관별 워크플로의 학교 배포 잡 실행 → 학교 앱 교체 및 외부 HTTPS 검사 |
 | `main` push | 앱 JAR 및 GHCR `prod-<sha>` 이미지 생성 → 기존 EC2 운영 배포 |
 
-- 시작점은 `.github/workflows/gujeuk-ci-cd.yml`과 `beopdong-ci-cd.yml`입니다. 두 앱 모두 학교 배포 스크립트와 공통 워크플로 변경 시 실행됩니다. 기존 실패 작업을 재실행하면 해당 커밋의 파일을 사용합니다.
+- 시작점은 `.github/workflows/gujeuk-ci-cd.yml`과 `beopdong-ci-cd.yml`입니다. 두 앱 모두 공통 학교 배포 스크립트 변경 시 실행됩니다. 기존 실패 작업을 재실행하면 해당 커밋의 파일을 사용합니다.
 - EC2 운영 배포에서 구즉은 내부·외부 `/purpose/all` 응답을 확인합니다. 법동은 Caddy 검증·백업·reload 후 내부 `/purpose` 200, DB SELECT, Hikari/Spring 기동 로그, 컨테이너 실행 상태, 앱에서 Redis PING을 확인합니다.
 - 학교 배포 클라이언트는 고정된 SSH 호스트 키를 확인한 뒤 대화형 터미널로 접속합니다. 전용 배포 계정의 제한된 로그인 셸은 `sudo -n /usr/local/sbin/burserker-deploy`를 실행합니다. 클라이언트는 준비 응답을 받은 뒤 서비스명·커밋·실행자와 해당 잡의 단기 토큰을 전달합니다. 토큰 권한은 저장소 콘텐츠 및 패키지 읽기입니다.
 - 학교 수신기는 `/srv/burserker/stag/.deploy.lock`으로 배포를 직렬화합니다. `develop` 이력과 현재 이미지 버전을 확인한 뒤 해당 커밋의 기관별 Compose 파일과 이미지 태그를 적용하고 대상 앱만 재생성합니다. 실행 이미지, 로컬 HTTP(구즉 `/common/health/ready`, 법동 `/purpose`), MySQL health, 앱에서 Redis PING을 확인합니다. 앱 교체 실패 시 이전 Compose·이미지 설정으로 복구를 시도합니다. DB 스키마의 역마이그레이션은 별도 절차입니다.
@@ -108,6 +108,9 @@
 
 - 학교 Nginx Proxy Manager는 기존 스테이징 도메인의 HTTPS 요청을 기관별 HTTP 포트로 전달합니다. 학교 CD의 외부 검사는 구즉 도메인의 `/purpose/all`, 법동 도메인의 `/purpose`에서 각각 200을 요구합니다. 이 검사는 서버 수신기가 성공을 보고한 뒤 실행됩니다.
 - 운영 EC2 Caddy 구성은 `/home/ubuntu/gujeuk-aws/proxy`에서 관리합니다. 게임 API 주소는 `https://game-api.oijwef098234.com`입니다. EC2 접근 절차는 [AWS_EC2_ACCESS.md](AWS_EC2_ACCESS.md)를 참고합니다.
+- 2026-12-01 두 학교 앱에서 `stag-e91c1a3d528e6abca0d85462e31d1e0493f9942c` 실행과 외부 HTTP 200을 확인했습니다. 두 워크플로 모두 EC2 배포 잡을 건너뛰었습니다. [구즉 배포](https://github.com/GuJeuk-Check-in/Berserker_server/actions/runs/46448694671) · [법동 배포](https://github.com/GuJeuk-Check-in/Berserker_server/actions/runs/46448694657)
+- 기존 EC2의 스테이징 쓰기를 중단하고 MySQL 두 개와 Redis의 최종 백업을 별도로 복원해 검증했습니다. 이후 스테이징 컨테이너 5개, 볼륨 3개, 네트워크 1개, 전용 이미지 태그 2개와 배포 디렉터리를 제거했습니다.
+- EC2 Caddy에서 두 스테이징 호스트를 제거하고 무중단 reload 후 두 운영 API의 HTTP 200을 확인했습니다. 다음 정식 머지 전에는 `main`의 이전 Caddyfile을 재배포하면 EC2에 해당 호스트 설정이 다시 생길 수 있습니다.
 - EC2에서는 Datadog에서 컨테이너 지표와 법동 로그를 확인한 이력이 있습니다. 구즉 이미지에는 Java tracer가 포함되며 법동 Dockerfile에는 tracer가 없습니다. 학교 서버로 이전한 에이전트는 Discord AI 에이전트입니다. 학교에 Datadog Agent는 설치되어 있지 않습니다.
 
 ## 7. 구즉 예약 기능
