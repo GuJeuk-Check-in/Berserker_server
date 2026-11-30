@@ -35,6 +35,9 @@ def wait_for(channel, markers, seconds):
 
 
 def deploy():
+    for key in ("SCHOOL_SSH_USER", "SCHOOL_SSH_PASSWORD"):
+        if not os.environ.get(key):
+            sys.exit(f"{key} is missing from school-staging.")
     with paramiko.SSHClient() as client:
         # SSHClient checks its host key table before attempting authentication.
         key = paramiko.Ed25519Key(data=base64.b64decode(HOST_KEY))
