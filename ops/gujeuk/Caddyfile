@@ -2,14 +2,6 @@ aws-api.oijwef098234.com {
     reverse_proxy host.docker.internal:8080
 }
 
-aws-stag.oijwef098234.com {
-    reverse_proxy host.docker.internal:8081
-}
-
-aws-beopdong-stag-api.oijwef098234.com {
-    reverse_proxy host.docker.internal:8082
-}
-
 aws-beopdong-api.oijwef098234.com {
     reverse_proxy host.docker.internal:8083
 }

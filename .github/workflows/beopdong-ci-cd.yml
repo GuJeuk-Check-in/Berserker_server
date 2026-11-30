@@ -7,6 +7,8 @@ on:
       - "apps/beopdong-api/**"
       - "shared/**"
       - "ops/beopdong/**"
+      - "ops/school/**"
+      - ".github/workflows/school-staging.yml"
       - "build.gradle"
       - "settings.gradle"
       - "gradle/**"
@@ -20,6 +22,8 @@ on:
       - "apps/beopdong-api/**"
       - "shared/**"
       - "ops/beopdong/**"
+      - "ops/school/**"
+      - ".github/workflows/school-staging.yml"
       - "build.gradle"
       - "settings.gradle"
       - "gradle/**"
@@ -80,7 +84,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       image_ref: ${{ steps.meta.outputs.image_ref }}
-      deploy_target: ${{ steps.meta.outputs.deploy_target }}
 
     steps:
       - name: Checkout
@@ -104,7 +107,6 @@ jobs:
           fi
           IMAGE_REF="ghcr.io/gujeuk-check-in/beopdong-api:${DEPLOY_TARGET}-${GITHUB_SHA}"
 
-          echo "deploy_target=${DEPLOY_TARGET}" >> "$GITHUB_OUTPUT"
           echo "image_ref=${IMAGE_REF}" >> "$GITHUB_OUTPUT"
 
       - name: Login to GHCR
@@ -120,33 +122,29 @@ jobs:
       - name: Push deployment image
         run: docker push "${{ steps.meta.outputs.image_ref }}"
 
+  deploy-school:
+    needs: package-image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/school-staging.yml
+    with:
+      service: beopdong
+
   deploy:
     name: Deploy to AWS EC2
     needs: [verify, package-image]
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # 구즉 stag 배포와 같은 EC2에서 동시에 기동하지 않도록 공통 그룹을 사용합니다.
     concurrency:
-      group: gujeuk-aws-deploy-${{ needs.package-image.outputs.deploy_target }}
+      group: gujeuk-aws-deploy-prod
       cancel-in-progress: false
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Set deployment target
-        id: target
-        run: |
-          set -euo pipefail
-
-          DEPLOY_TARGET="${{ needs.package-image.outputs.deploy_target }}"
-          echo "remote_dir=/home/ubuntu/gujeuk-aws/${DEPLOY_TARGET}" >> "$GITHUB_OUTPUT"
-          if [ "$DEPLOY_TARGET" = "prod" ]; then
-            echo "local_port=8083" >> "$GITHUB_OUTPUT"
-          else
-            echo "local_port=8082" >> "$GITHUB_OUTPUT"
-          fi
 
       - name: Copy docker-compose file to EC2
         uses: appleboy/scp-action@v0.1.7
@@ -155,16 +153,16 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           source: "ops/gujeuk/docker-compose.aws.yml,ops/beopdong/docker-compose.aws.yml,ops/gujeuk/Caddyfile"
-          target: "/tmp/beopdong-deploy-${{ needs.package-image.outputs.deploy_target }}"
+          target: "/tmp/beopdong-deploy-prod"
           strip_components: 1
 
       - name: Deploy application
         uses: appleboy/ssh-action@v1.0.3
         env:
           IMAGE_REF: ${{ needs.package-image.outputs.image_ref }}
-          REMOTE_DIR: ${{ steps.target.outputs.remote_dir }}
-          LOCAL_PORT: ${{ steps.target.outputs.local_port }}
-          DEPLOY_TARGET: ${{ needs.package-image.outputs.deploy_target }}
+          REMOTE_DIR: /home/ubuntu/gujeuk-aws/prod
+          LOCAL_PORT: "8083"
+          DEPLOY_TARGET: prod
           GHCR_ACTOR: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
@@ -177,7 +175,7 @@ jobs:
             set -euo pipefail
             umask 077
 
-            # 두 기관 및 prod/stag의 기동이 같은 EC2 자원을 동시에 소모하지 않도록 직렬화합니다.
+            # 두 기관 운영 앱의 기동이 같은 EC2 자원을 동시에 소모하지 않도록 직렬화합니다.
             mkdir -p "$REMOTE_DIR"
             exec 9>/home/ubuntu/gujeuk-aws/.deploy.lock
             flock -w 300 9

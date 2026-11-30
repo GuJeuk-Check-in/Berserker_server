@@ -2,11 +2,9 @@
 
 ## 구즉·법동 CORS 설정 (#223)
 
-각 앱은 쉼표로 구분한 프런트 Origin 목록을 읽는다. EC2의 `/home/ubuntu/gujeuk-aws/{stag,prod}/.env`에 `GUJEUK_CORS_ALLOWED_ORIGINS`를, 같은 디렉터리의 `.env.beopdong`에 `BEOPDONG_CORS_ALLOWED_ORIGINS`를 설정한다. 배포 전에 각 환경의 구즉 기존 세 URL 변수에 들어 있던 모든 주소와 기존 코드의 허용 주소를 새 목록에 포함한다. 저장소의 환경 파일 예시는 키만 제공한다. 실제 Origin 목록은 비공개 ENV에만 기록한다. 변경한 값은 해당 앱 컨테이너가 재생성될 때 반영된다.
+각 앱은 쉼표로 구분한 프런트 Origin 목록을 읽습니다. 구즉은 `.env`의 `GUJEUK_CORS_ALLOWED_ORIGINS`, 법동은 `.env.beopdong`의 `BEOPDONG_CORS_ALLOWED_ORIGINS`를 사용합니다. 서버별 파일 위치는 3절을 따릅니다. 실제 Origin은 각 환경의 비공개 파일에 보관하고 앱 컨테이너를 재생성해 반영합니다.
 
-
-> 최종 갱신: 2026-11-20. 영역별 확인 시점과 저장소 설정·실제 서버 상태를 구분합니다.
-> 과거 변경 이력은 Git에서 확인하고, 이 문서에는 현재 구조와 작업에 필요한 내용만 유지합니다.
+> 최종 갱신 2026-12-01. 아래 날짜가 있는 장애·검증 기록은 당시 환경 기준입니다. 학교 배포 경로의 GitHub Actions 실행 검증은 남아 있습니다.
 
 ## 1. 먼저 확인할 사항
 
@@ -44,6 +42,7 @@
 | `shared/common` | 공통 라이브러리 자리. 현재 앱 간 공유 의존성 없음 |
 | `ops/gujeuk` | 구즉 Compose, env 예시, Caddy 구성 |
 | `ops/beopdong` | 법동 추가 Compose, 운영·스테이징 env 예시 |
+| `ops/school` | 학교 스테이징 SSH 클라이언트와 서버 배포 프로그램 |
 | `.github/workflows` | 기관별 CI/CD |
 
 - 공통: Java 17, Spring Boot 3.5.6, Gradle, MySQL 8, Redis 7.2, Spring Security/JWT, JPA.
@@ -61,89 +60,55 @@
 
 ## 3. 배포 구성
 
-환경별 하나의 Compose 프로젝트에서 구즉 세 서비스와 법동 두 서비스를 실행하도록 구성합니다.
-
 | 항목 | 운영 | 스테이징 |
 |---|---|---|
-| 배포 브랜치 | `main` | `develop` |
-| Compose 프로젝트 | `gujeuk-aws-prod` | `gujeuk-aws-stag` |
-| EC2 경로 | `/home/ubuntu/gujeuk-aws/prod` | `/home/ubuntu/gujeuk-aws/stag` |
-| 구즉 앱 포트 | 8080 → 8080 | 8081 → 8080 |
-| 법동 앱 포트 | 8083 → 8080 | 8082 → 8080 |
-| 구즉 MySQL DB | `gujeuk_prod` | `gujeuk_stag` |
-| 법동 MySQL DB | `beopdong_prod` | `beopdong_stag` |
+| 배포 브랜치·호스트 | `main` · AWS EC2 | `develop` · 학교 서버 |
+| Compose 프로젝트 | `gujeuk-aws-prod` | `burserker-stag` |
+| 배포 디렉터리 | `/home/ubuntu/gujeuk-aws/prod` | `/srv/burserker/stag` |
+| 외부 HTTPS 진입점 | EC2 Caddy | 학교 Nginx Proxy Manager |
+| 구즉 HTTP 호스트 → 컨테이너 포트 | 8080 → 8080 | 8081 → 8080 |
+| 법동 HTTP 호스트 → 컨테이너 포트 | 8083 → 8080 | 8082 → 8080 |
+| 구즉 MySQL DB · 볼륨 | `gujeuk_prod` · `gujeuk-aws-prod-mysql-data` | `gujeuk_stag` · `school-gujeuk-stag-mysql-data` |
+| 법동 MySQL DB · 볼륨 | `beopdong_prod` · `beopdong-prod-mysql-data` | `beopdong_stag` · `school-beopdong-stag-mysql-data` |
+| Redis 볼륨 | `gujeuk-aws-prod-redis-data` | `school-gujeuk-stag-redis-data` |
 
-- 서비스명: `app`, `mysql`, `redis`, `beopdong-app`, `beopdong-mysql`.
-- 구즉 파일은 서버 `docker-compose.yml`, 법동 파일은 `docker-compose.beopdong.yml`로 복사합니다.
-- 구즉 배포는 `app`과 해당 의존 서비스만, 법동 배포는 법동 App·MySQL만 관리합니다. 법동 MySQL은 `--no-recreate`로 유지합니다.
-- 같은 EC2의 배포는 `/home/ubuntu/gujeuk-aws/.deploy.lock`의 flock으로 직렬화합니다. 앱 단일 교체 방식이며 무중단 배포·자동 롤백은 없습니다.
-- 법동 App 상한은 512MiB, JVM heap 기본값은 256MiB, MySQL 상한은 768MiB입니다. 최초 두 서비스 기동 시 가용 RAM 1536MiB와 디스크 2GiB를 요구하며 swap은 가용 RAM으로 계산하지 않습니다.
-- 상세 절차는 [법동 배포 안내](../ops/beopdong/README.md)를 확인합니다.
-
-### 데이터 분리
-
-- 구즉 MySQL 볼륨: `gujeuk-aws-{prod,stag}-mysql-data`.
-- 법동 MySQL 볼륨: `beopdong-{prod,stag}-mysql-data`.
-- Redis 볼륨: `gujeuk-aws-{prod,stag}-redis-data`.
-- 각 환경의 기존 Redis를 구즉 DB 0, 법동 DB 1로 공유합니다. 운영·스테이징 Redis는 별개입니다. 논리 DB는 보안·자원·장애 격리가 아니므로 `FLUSHALL`을 사용하지 않습니다.
+- 각 환경에서 `docker-compose.yml`이 구즉 앱·MySQL·Redis를, `docker-compose.beopdong.yml`이 법동 앱·MySQL을 정의합니다. 구즉은 Redis DB 0, 법동은 DB 1을 사용하므로 `FLUSHALL`은 양쪽에 영향을 줍니다.
+- 운영 EC2의 두 배포는 `/home/ubuntu/gujeuk-aws/.deploy.lock`을 공유합니다. 법동 운영 앱 상한은 512MiB, JVM heap 기본값은 256MiB, MySQL 상한은 768MiB입니다. 최초 두 서비스 기동 시 가용 RAM 1536MiB와 디스크 2GiB를 요구합니다. [법동 EC2 배포 안내](../ops/beopdong/README.md)
 - 게임은 과거 확인 기준으로 운영 MySQL의 별도 `gujuck_game` DB를 사용합니다. 운영 MySQL 작업 전 게임 영향도 확인합니다.
 
 ## 4. 환경변수와 JWT
 
-| 구분 | 보관 위치·전달 방식 |
-|---|---|
-| 구즉 서버 env | 배포 디렉터리의 `.env` |
-| 법동 서버 env | 같은 디렉터리의 `.env.beopdong` |
-| 법동 서버 JWT | `BEOPDONG_JWT_SECRET_KEY` → 컨테이너 `JWT_SECRET_KEY` |
-| 법동 로컬 env | `~/env/법동_local.env`, 앱 변수는 `JWT_SECRET_KEY` |
-| 공개 예시 | `ops/{gujeuk,beopdong}/*.env.example`, `apps/beopdong-api/.env.local.example` |
-
-- 법동 JWT 키는 UTF-8 기준 64바이트 이상의 무작위 값이어야 합니다. 서버 env에 적는 것 외에 Compose의 `environment` 전달 설정도 필요합니다.
-- 배포 시 기존 `.env`와 `.env.beopdong`을 함께 읽습니다. 법동 전용 변수에는 `BEOPDONG_` 접두어를 사용해 구즉 변수와 충돌하지 않게 합니다.
-- 법동 workflow는 Compose 렌더링 후 JWT 키의 공백 여부와 UTF-8 바이트 길이를 검사하고, 공백만 있거나 64바이트 미만이면 앱 교체 전에 중단합니다. 키 자체를 trim하거나 출력하지 않습니다. 예시의 `change-me-` 값도 배포 전에 거부합니다.
-- `.env` 수정은 실행 중 컨테이너에 자동 반영되지 않습니다. 앱 재생성이 필요하며, 기존 MySQL 계정 비밀번호 변경은 별도 작업입니다.
-- 기존 실패 작업의 Re-run은 이전 커밋의 파일을 사용합니다. 수정한 Compose·workflow를 적용하려면 수정 커밋으로 배포합니다.
-- 구즉 CORS는 `PROD_BASE_URL`, `STAG_BASE_URL`, `TEST_URL`과 로컬 5175/5176 설정을 사용합니다. 법동 CORS는 현재 `http://localhost:5175`만 허용합니다. 실제 브라우저 origin 허용 여부는 앱별 SecurityConfig를 확인합니다.
+- 각 배포 디렉터리에서 구즉은 `.env`, 법동은 `.env.beopdong`을 읽습니다. 학교의 두 파일은 root 소유이며 애플리케이션 비밀값과 이미지 태그를 보관합니다. 저장소의 `*.env.example`은 변수 이름을 확인하는 예시입니다.
+- 법동 서버 변수 `BEOPDONG_JWT_SECRET_KEY`는 컨테이너에 `JWT_SECRET_KEY`로 전달합니다. 무작위 키는 UTF-8 기준 64바이트 이상이어야 합니다. EC2 배포는 공백만 있는 키, 짧은 키, 예시 비밀번호를 앱 교체 전에 거부합니다. 로컬 앱은 `~/env/법동_local.env`의 `JWT_SECRET_KEY`를 사용합니다.
+- GitHub 저장소의 `school-staging` Environment는 배포 브랜치를 `develop`으로 제한합니다. 해당 환경의 Secrets에 게이트웨이 할당 정보를 포함한 전체 로그인명(`SCHOOL_SSH_USER`)과 비밀번호(`SCHOOL_SSH_PASSWORD`)를 보관합니다. 학교 앱의 DB·JWT·CORS 설정은 학교 서버의 비공개 env에서 관리합니다.
+- env 수정은 컨테이너 재생성 후 반영됩니다. 기존 MySQL 계정 비밀번호 변경은 별도 작업입니다.
 
 ## 5. CI/CD와 기동 확인
 
-| 항목 | 구즉 | 법동 |
-|---|---|---|
-| workflow | `.github/workflows/gujeuk-ci-cd.yml` | `.github/workflows/beopdong-ci-cd.yml` |
-| PR | Java 컴파일 | Java 컴파일 |
-| develop/main push | JAR·이미지 빌드 → GHCR → stag/prod | JAR·이미지 빌드 → GHCR → 공용 Caddy 적용 → stag/prod 앱 배포 |
-| 수동 실행 | 빌드, 배포 없음 | 빌드, 배포 없음 |
-| 내부 기동 확인 | 공개 `/purpose/all` | `/purpose` 200 + 컨테이너 실행 + Hikari/Spring 기동 로그 + Redis PING |
-| 외부 HTTPS 확인 | 공개 도메인의 `/purpose/all` 200 | 현재 workflow에 없음 |
+| 이벤트 | 구즉·법동 워크플로 동작 |
+|---|---|
+| PR | 경로 필터에 해당하는 앱의 Java 소스 컴파일 |
+| 수동 실행 | JAR 빌드·아티팩트 업로드 |
+| `develop` push | 앱 JAR 및 GHCR `stag-<sha>` 이미지 생성 → 공통 `school-staging.yml` 호출 → 학교 앱 교체 및 외부 HTTPS 검사 |
+| `main` push | 앱 JAR 및 GHCR `prod-<sha>` 이미지 생성 → 기존 EC2 운영 배포 |
 
-- workflow의 경로 필터에 따라 기관별 실행 여부가 결정됩니다. 공통 빌드·모듈 변경은 두 workflow에 영향을 줄 수 있습니다.
-- Caddyfile만 main/develop에 push해도 기존 구즉·법동 CI/CD가 실행되며 앱 이미지도 다시 빌드·배포합니다. PR은 컴파일만, 수동 실행은 빌드만 수행하고 서버에 배포하지 않습니다.
-- 법동 deploy job은 Compose와 Caddyfile을 함께 전송하고 기존 EC2 배포 잠금 안에서 Caddy 검증 → 파일 백업·덮어쓰기 → reload → 기존 앱 배포 순서로 실행합니다. reload 실패 시 기존 파일·설정으로 복구하고 중단합니다. main/develop이 하나의 Caddy를 공유하므로 전체 도메인 매핑을 두 브랜치에서 일관되게 관리해야 합니다.
-- 법동은 루트 HTTP 응답 검사를 하지 않습니다. 별도 헬스체크 컨트롤러·정적 기본 페이지·루트 공개 설정은 추가하지 않습니다.
-- 법동 배포는 DB 계정 SELECT, 컨테이너 실행 여부, 현재 실행 이후 Hikari/Spring 기동 로그, 호스트 앱 포트의 `/purpose` 200, 앱에서 Redis PING으로 확인합니다. 외부 HTTPS는 검사 범위 밖입니다.
-- 구즉에는 DB 연결 유효성을 검사하는 공개 `/common/health/ready`도 있지만 현재 CI/CD 검사 경로는 `/purpose/all`입니다.
-- env·이미지·서비스 이름 검증을 유지하고 전체 `down`, `--remove-orphans`, 볼륨 삭제를 배포에 추가하지 않습니다.
+- 시작점은 `.github/workflows/gujeuk-ci-cd.yml`과 `beopdong-ci-cd.yml`입니다. 두 앱 모두 학교 배포 스크립트와 공통 워크플로 변경 시 실행됩니다. 기존 실패 작업을 재실행하면 해당 커밋의 파일을 사용합니다.
+- EC2 운영 배포에서 구즉은 내부·외부 `/purpose/all` 응답을 확인합니다. 법동은 Caddy 검증·백업·reload 후 내부 `/purpose` 200, DB SELECT, Hikari/Spring 기동 로그, 컨테이너 실행 상태, 앱에서 Redis PING을 확인합니다.
+- 학교 배포 클라이언트는 고정된 SSH 호스트 키를 확인한 뒤 대화형 터미널로 접속합니다. 전용 배포 계정의 제한된 로그인 셸은 `sudo -n /usr/local/sbin/burserker-deploy`를 실행합니다. 클라이언트는 준비 응답을 받은 뒤 서비스명·커밋·실행자와 해당 잡의 단기 토큰을 전달합니다. 토큰 권한은 저장소 콘텐츠 및 패키지 읽기입니다.
+- 학교 수신기는 `/srv/burserker/stag/.deploy.lock`으로 배포를 직렬화합니다. `develop` 이력과 현재 이미지 버전을 확인한 뒤 해당 커밋의 기관별 Compose 파일과 이미지 태그를 적용하고 대상 앱만 재생성합니다. 실행 이미지, 로컬 HTTP(구즉 `/common/health/ready`, 법동 `/purpose`), MySQL health, 앱에서 Redis PING을 확인합니다. 앱 교체 실패 시 이전 Compose·이미지 설정으로 복구를 시도합니다. DB 스키마의 역마이그레이션은 별도 절차입니다.
+- 학교 수신기를 설치하거나 변경할 때는 관리자가 검토한 커밋의 `ops/school/deploy.py`를 학교 서버에 전달한 뒤 해당 파일이 있는 디렉터리에서 `sudo install -o root -g root -m 0755 deploy.py /usr/local/sbin/burserker-deploy`를 실행합니다. 전용 계정의 제한 셸과 인자 없는 수신기 실행 권한을 함께 확인합니다. 앱 배포 워크플로는 수신기 자체를 갱신하지 않습니다.
 
 ## 6. 주소·프록시·관측
 
-| 용도 | 주소·경로 |
-|---|---|
-| SSH | `ssh ubuntu@3.37.79.125` |
-| 구즉 운영 API | `https://aws-api.oijwef098234.com` |
-| 구즉 스테이징 API | `https://aws-stag.oijwef098234.com` |
-| 구즉 프론트 | 해당 환경의 비공개 ENV 참조 |
-| 구즉 스테이징 프론트 | 해당 환경의 비공개 ENV 참조 |
-| 법동 운영 API 설정 도메인 | `https://aws-beopdong-api.oijwef098234.com` |
-| 법동 스테이징 API 설정 도메인 | `https://aws-beopdong-stag-api.oijwef098234.com` |
-| 게임 API | `https://game-api.oijwef098234.com` |
-| Caddy | `/home/ubuntu/gujeuk-aws/proxy` |
+| 용도 | 운영 | 학교 스테이징 |
+|---|---|---|
+| 구즉 API | `https://aws-api.oijwef098234.com` | `https://aws-stag.oijwef098234.com` |
+| 법동 API | `https://aws-beopdong-api.oijwef098234.com` | `https://aws-beopdong-stag-api.oijwef098234.com` |
+| 구즉·법동 프런트 Origin | 운영 비공개 env | 학교 비공개 env |
 
-- Caddy는 도메인별로 호스트 앱 포트에 전달합니다. 저장소 `ops/gujeuk/Caddyfile`은 법동 운영 8083, 스테이징 8082도 연결합니다. #187의 법동 workflow는 기존 deploy job에서 Caddy 설정 전송·검증·reload를 수행하며 DNS는 변경하지 않습니다. 실제 적용·인증서 발급·외부 HTTPS 성공은 배포 후 확인해야 합니다.
-- 과거 서버에는 제거된 `api.taisu.site`, `api-stag.taisu.site` 별칭이 남아 있었습니다. 현재 서버 설정과 법동 도메인 연결 완료 여부는 별도 확인이 필요합니다.
-- Datadog 대시보드에서 실제 컨테이너 지표·법동 로그를 확인했습니다. 구즉 이미지에는 Java tracer와 Agent 연결 설정이 있지만 법동 Dockerfile에는 tracer가 없습니다. 컨테이너 지표 수집과 법동 APM 연결을 구분합니다.
-- Prometheus/Grafana/monitor-bot은 과거 구성입니다. 관련 파일 정리가 서버 컨테이너 중지·삭제를 의미하지 않으며 현재 실행 여부는 별도 확인합니다.
-- 모니터링이 같은 EC2에 있으면 호스트 장애 시 함께 영향을 받습니다. 정기 백업·복구 검증·외부 장애 감시는 구성 완료로 가정하지 않습니다.
-- 추가 접속 정보는 [AWS_EC2_ACCESS.md](AWS_EC2_ACCESS.md)를 참고하되 IAM·SSM·네트워크 상태는 재확인합니다.
+- 학교 Nginx Proxy Manager는 기존 스테이징 도메인의 HTTPS 요청을 기관별 HTTP 포트로 전달합니다. 학교 CD의 외부 검사는 구즉 도메인의 `/purpose/all`, 법동 도메인의 `/purpose`에서 각각 200을 요구합니다. 이 검사는 서버 수신기가 성공을 보고한 뒤 실행됩니다.
+- 운영 EC2 Caddy 구성은 `/home/ubuntu/gujeuk-aws/proxy`에서 관리합니다. 게임 API 주소는 `https://game-api.oijwef098234.com`입니다. EC2 접근 절차는 [AWS_EC2_ACCESS.md](AWS_EC2_ACCESS.md)를 참고합니다.
+- EC2에서는 Datadog에서 컨테이너 지표와 법동 로그를 확인한 이력이 있습니다. 구즉 이미지에는 Java tracer가 포함되며 법동 Dockerfile에는 tracer가 없습니다. 학교 서버로 이전한 에이전트는 Discord AI 에이전트입니다. 학교에 Datadog Agent는 설치되어 있지 않습니다.
 
 ## 7. 구즉 예약 기능
 
