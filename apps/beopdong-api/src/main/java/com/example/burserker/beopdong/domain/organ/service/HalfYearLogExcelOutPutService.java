@@ -4,6 +4,7 @@ import com.example.burserker.beopdong.domain.log.domain.repository.LogRepository
 import com.example.burserker.beopdong.domain.log.domain.repository.VisitPurposeRepository;
 import com.example.burserker.beopdong.infrastructure.excel.exception.ExcelGenerationException;
 import com.example.burserker.beopdong.infrastructure.excel.exception.InvalidDateException;
+import com.example.burserker.beopdong.infrastructure.excel.exception.InvalidHalfException;
 import com.example.burserker.beopdong.infrastructure.excel.util.ExcelGenerator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -25,13 +26,18 @@ public class HalfYearLogExcelOutPutService {
     private final VisitPurposeRepository visitPurposeRepository;
 
     @Transactional(readOnly = true)
-    public ResponseEntity<byte[]> execute(String value) {
+    public ResponseEntity<byte[]> execute(String value, String half) {
+        if (!"1".equals(half) && !"2".equals(half)) {
+            throw InvalidHalfException.EXCEPTION;
+        }
         try {
             if (!value.matches("[0-9]{4}")) throw InvalidDateException.EXCEPTION;
             int year = Integer.parseInt(value);
             if (year < 1) throw InvalidDateException.EXCEPTION;
-            return generate(LocalDate.of(year, 1, 1), LocalDate.of(year, 7, 1),
-                    year + "년 상반기 통계", year + "년 상반기 방명록.xlsx", false);
+            LocalDate start = LocalDate.of(year, "1".equals(half) ? 1 : 7, 1);
+            String period = "1".equals(half) ? "상반기" : "하반기";
+            return generate(start, start.plusMonths(6),
+                    year + "년 " + period + " 통계", year + "년 " + period + " 방명록.xlsx", false);
         } catch (DateTimeException e) {
             throw InvalidDateException.EXCEPTION;
         }
