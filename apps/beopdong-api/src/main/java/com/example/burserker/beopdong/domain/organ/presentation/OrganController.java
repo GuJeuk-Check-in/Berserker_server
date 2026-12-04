@@ -13,6 +13,9 @@ import com.example.burserker.beopdong.domain.organ.service.HalfYearLogExcelOutPu
 import com.example.burserker.beopdong.domain.organ.service.UserExcelOutPutService;
 import com.example.burserker.beopdong.domain.organ.presentation.dto.response.CompletedUsagePageResponse;
 import com.example.burserker.beopdong.domain.organ.service.QueryCompletedUsageService;
+import com.example.burserker.beopdong.domain.organ.service.QueryCompletedUsageDetailService;
+import com.example.burserker.beopdong.domain.organ.service.DeleteCompletedUsageService;
+import com.example.burserker.beopdong.domain.organ.presentation.dto.response.CompletedUsageDetailResponse;
 import com.example.burserker.beopdong.domain.organ.presentation.dto.request.UpdateCompletedUsageRequest;
 import com.example.burserker.beopdong.domain.organ.service.UpdateCompletedUsageService;
 import com.example.burserker.beopdong.global.error.ErrorResponse;
@@ -33,6 +36,8 @@ public class OrganController {
     private final ChangePasswordService changePasswordService;
     private final QueryUsageStatusService queryUsageStatusService;
     private final QueryCompletedUsageService queryCompletedUsageService;
+    private final QueryCompletedUsageDetailService queryCompletedUsageDetailService;
+    private final DeleteCompletedUsageService deleteCompletedUsageService;
     private final UpdateCompletedUsageService updateCompletedUsageService;
     private final EndPurposeUsageService endPurposeUsageService;
     private final DailyLogExcelOutPutService dailyLogExcelOutPutService;
@@ -64,6 +69,17 @@ public class OrganController {
             @RequestParam(required = false) Long purpose
     ) {
         return queryCompletedUsageService.execute(page, size, purpose);
+    }
+
+    @GetMapping("/purpose/{id}")
+    public CompletedUsageDetailResponse queryCompletedUsageDetail(@PathVariable Long id) {
+        return queryCompletedUsageDetailService.execute(id);
+    }
+
+    @DeleteMapping("/purpose/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCompletedUsage(@PathVariable Long id) {
+        deleteCompletedUsageService.execute(id);
     }
 
     @PutMapping("/purpose/{id}")
