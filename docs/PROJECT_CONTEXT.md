@@ -94,9 +94,9 @@
 
 - 시작점은 `.github/workflows/gujeuk-ci-cd.yml`과 `beopdong-ci-cd.yml`입니다. 두 앱 모두 공통 학교 배포 스크립트 변경 시 실행됩니다. 기존 실패 작업을 재실행하면 해당 커밋의 파일을 사용합니다.
 - EC2 운영 배포에서 구즉은 내부·외부 `/purpose/all` 응답을 확인합니다. 법동은 Caddy 검증·백업·reload 후 내부 `/purpose` 200, DB SELECT, Hikari/Spring 기동 로그, 컨테이너 실행 상태, 앱에서 Redis PING을 확인합니다.
-- 학교 배포 클라이언트는 고정된 SSH 호스트 키를 확인한 뒤 대화형 터미널로 접속합니다. 전용 배포 계정의 제한된 로그인 셸은 `sudo -n /usr/local/sbin/burserker-deploy`를 실행합니다. 클라이언트는 준비 응답을 받은 뒤 서비스명·커밋·실행자와 해당 잡의 단기 토큰을 전달합니다. 토큰 권한은 저장소 콘텐츠 및 패키지 읽기입니다.
+- 학교 배포 클라이언트는 고정된 SSH 호스트 키를 확인한 뒤 대화형 터미널로 접속합니다. 학교 스테이징의 root 계정으로 로그인한 뒤 `exec /usr/local/sbin/burserker-deploy`로 셸을 배포 수신기로 교체합니다. 클라이언트는 준비 응답을 받은 뒤 서비스명·커밋·실행자와 해당 잡의 단기 토큰을 전달합니다. 토큰 권한은 저장소 콘텐츠 및 패키지 읽기입니다.
 - 학교 수신기는 `/srv/burserker/stag/.deploy.lock`으로 배포를 직렬화합니다. `develop` 이력과 현재 이미지 버전을 확인한 뒤 해당 커밋의 기관별 Compose 파일과 이미지 태그를 적용하고 대상 앱만 재생성합니다. 실행 이미지, 로컬 HTTP(구즉 `/common/health/ready`, 법동 `/purpose`), MySQL health, 앱에서 Redis PING을 확인합니다. 앱 교체 실패 시 이전 Compose·이미지 설정으로 복구를 시도합니다. DB 스키마의 역마이그레이션은 별도 절차입니다.
-- 학교 수신기를 설치하거나 변경할 때는 관리자가 검토한 커밋의 `ops/school/deploy.py`를 학교 서버에 전달한 뒤 해당 파일이 있는 디렉터리에서 `sudo install -o root -g root -m 0755 deploy.py /usr/local/sbin/burserker-deploy`를 실행합니다. 전용 계정의 제한 셸과 인자 없는 수신기 실행 권한을 함께 확인합니다. 앱 배포 워크플로는 수신기 자체를 갱신하지 않습니다.
+- 학교 수신기를 설치하거나 변경할 때는 관리자가 검토한 커밋의 `ops/school/deploy.py`를 학교 서버에 전달한 뒤 해당 파일이 있는 디렉터리에서 `sudo install -o root -g root -m 0755 deploy.py /usr/local/sbin/burserker-deploy`를 실행합니다. 앱 배포 워크플로는 수신기 자체를 갱신하지 않습니다.
 
 ## 6. 주소·프록시·관측
 
