@@ -35,6 +35,9 @@ public class PurposeLog extends BaseIdEntity {
     @Column(nullable = false)
     private PurposeState purposeState;
 
+    @Column(nullable = false)
+    private boolean deleted;
+
     @Column(columnDefinition = "TEXT")
     private String name;
 
@@ -47,6 +50,10 @@ public class PurposeLog extends BaseIdEntity {
     private LocalDateTime startAt;
 
     private LocalDateTime endAt;
+
+    public void markDeleted() {
+        this.deleted = true;
+    }
 
     public static PurposeLog complete(PurposeUsage usage) {
         return PurposeLog.builder()

@@ -8,12 +8,18 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Optional;
+
 public interface PurposeLogRepository extends JpaRepository<PurposeLog, Long> {
+
+    @Override
+    @Query("SELECT pl FROM PurposeLog pl WHERE pl.id = :id AND pl.deleted = false")
+    Optional<PurposeLog> findById(@Param("id") Long id);
 
     @Query("""
         SELECT pl
         FROM PurposeLog pl
-        WHERE pl.purposeState = :completedState
+        WHERE pl.deleted = false AND pl.purposeState = :completedState
           AND (:purposeId IS NULL OR pl.purpose.id = :purposeId)
         ORDER BY pl.startAt DESC, pl.id DESC
         """)
