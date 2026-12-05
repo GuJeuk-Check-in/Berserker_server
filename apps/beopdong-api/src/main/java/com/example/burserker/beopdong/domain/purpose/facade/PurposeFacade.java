@@ -17,7 +17,7 @@ public class PurposeFacade {
      * 이용목적을 조회하고 없으면 전용 예외를 발생시킨다.
      */
     public Purpose getPurposeById(Long purposeId) {
-        return purposeRepository.findById(purposeId)
+        return purposeRepository.findByIdAndDeletedFalse(purposeId)
                 .orElseThrow(() -> PurposeNotFoundException.EXCEPTION);
     }
 
@@ -30,7 +30,7 @@ public class PurposeFacade {
                 .toList();
 
         List<Purpose> purposes =
-                purposeRepository.findAllById(uniquePurposeIds);
+                purposeRepository.findAllByIdInAndDeletedFalse(uniquePurposeIds);
 
         if (uniquePurposeIds.size() != purposes.size()) {
             throw PurposeNotFoundException.EXCEPTION;

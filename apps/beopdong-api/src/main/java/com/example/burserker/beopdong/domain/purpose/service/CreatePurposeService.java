@@ -22,7 +22,7 @@ public class CreatePurposeService {
         Organ organ = organFacade.getOrganWithLock(organId);
 
         int purposeIndex =
-                purposeRepository.findFirstByOrganIdOrderByPurposeIndexDesc(organId)
+                purposeRepository.findFirstByOrganIdAndDeletedFalseOrderByPurposeIndexDesc(organId)
                                 .map(purpose -> purpose.getPurposeIndex() + 1)
                                         .orElse(1);
 

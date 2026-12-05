@@ -26,13 +26,13 @@ public class MovePurposeService {
         organFacade.getOrganWithLock(organId);
 
         List<Long> purposeId = purposeMoveRequest.purposeId();
-        List<Purpose> purposes = purposeRepository.findAllById(purposeId);
+        List<Purpose> purposes = purposeRepository.findAllByIdInAndDeletedFalse(purposeId);
 
         if(purposeId.size() != purposes.size()) {
             throw PurposeNotFoundException.EXCEPTION;
         }
 
-        if(purposeId.size() != purposeRepository.count()) {
+        if(purposeId.size() != purposeRepository.countByOrganIdAndDeletedFalse(organId)) {
             throw new BeopdongException(
                     ErrorCode.BAD_REQUEST, "이용대장 전체를 입력해 주세요."
             );
