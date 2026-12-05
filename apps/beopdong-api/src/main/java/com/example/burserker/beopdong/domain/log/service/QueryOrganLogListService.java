@@ -32,7 +32,11 @@ public class QueryOrganLogListService {
             List<Long> purposes = selected.stream()
                     .filter(purpose -> purpose.getLog().getId().equals(log.getId()))
                     .map(purpose -> purpose.getPurpose().getId()).sorted().toList();
-            return new OrganLogListResponse.LogPreview(log.getId(), log.getName(), log.getVisitAt().toLocalDate(),
+            String name = log.getName();
+            if ((name == null || name.isBlank()) && (log.getAge() == null || log.getAge() >= 20)) {
+                name = "성인";
+            }
+            return new OrganLogListResponse.LogPreview(log.getId(), name, log.getVisitAt().toLocalDate(),
                     log.getVisitAt().toLocalTime(), purposes, log.isCheckedOut());
         }).toList();
         return new OrganLogListResponse(content, new OrganLogListResponse.PageableResponse(page, size),
