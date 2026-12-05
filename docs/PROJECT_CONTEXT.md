@@ -111,7 +111,8 @@
 - 2026-12-01 두 학교 앱에서 `stag-e91c1a3d528e6abca0d85462e31d1e0493f9942c` 실행과 외부 HTTP 200을 확인했습니다. 두 워크플로 모두 EC2 배포 잡을 건너뛰었습니다. [구즉 배포](https://github.com/GuJeuk-Check-in/Berserker_server/actions/runs/46448694671) · [법동 배포](https://github.com/GuJeuk-Check-in/Berserker_server/actions/runs/46448694657)
 - 기존 EC2의 스테이징 쓰기를 중단하고 MySQL 두 개와 Redis의 최종 백업을 별도로 복원해 검증했습니다. 이후 스테이징 컨테이너 5개, 볼륨 3개, 네트워크 1개, 전용 이미지 태그 2개와 배포 디렉터리를 제거했습니다.
 - EC2 Caddy에서 두 스테이징 호스트를 제거하고 무중단 reload 후 두 운영 API의 HTTP 200을 확인했습니다. 다음 정식 머지 전에는 `main`의 이전 Caddyfile을 재배포하면 EC2에 해당 호스트 설정이 다시 생길 수 있습니다.
-- EC2에서는 Datadog에서 컨테이너 지표와 법동 로그를 확인한 이력이 있습니다. 구즉 이미지에는 Java tracer가 포함되며 법동 Dockerfile에는 tracer가 없습니다. 학교 서버로 이전한 에이전트는 Discord AI 에이전트입니다. 학교에 Datadog Agent는 설치되어 있지 않습니다.
+- EC2에서는 Datadog에서 컨테이너 지표와 법동 로그를 확인한 이력이 있습니다. 구즉 이미지에는 Java tracer가 포함되며 법동 Dockerfile에는 tracer가 없습니다. 학교 서버로 이전한 에이전트는 Discord AI 에이전트입니다. 2026-12-05 학교 CT121에 인프라·Docker 지표용 Datadog Agent를 추가했습니다. 같은 Datadog 조직에서 `host:burserker-school-stag` 또는 `env:stag`로 조회합니다. CPU·메모리·디스크·Docker 검사와 지표 전송을 확인했습니다.
+- 학교 Agent는 앱과 별도의 Compose 프로젝트 `school-monitoring`으로 실행합니다. `/srv/burserker/stag`에서 `docker compose -p school-monitoring -f docker-compose.datadog.yml up -d`로 적용합니다. 설정 원본은 `ops/school/docker-compose.datadog.yml`이며 `DD_API_KEY`와 `DD_SITE`는 서버의 권한 600인 `.env.datadog`에서 읽습니다. 로그와 APM 수집은 비활성화했습니다.
 
 ## 7. 구즉 예약 기능
 

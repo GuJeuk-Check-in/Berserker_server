@@ -1,0 +1,18 @@
+services:
+  datadog-agent:
+    image: registry.datadoghq.com/agent:7
+    restart: unless-stopped
+    env_file: .env.datadog
+    environment:
+      DD_HOSTNAME: burserker-school-stag
+      DD_ENV: stag
+      DD_TAGS: env:stag
+      DD_IGNORE_AUTOCONF: redisdb
+      DD_APM_ENABLED: "false"
+      DD_LOGS_ENABLED: "false"
+    pid: host
+    cgroup: host
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - /proc:/host/proc:ro
+      - /sys/fs/cgroup:/host/sys/fs/cgroup:ro
