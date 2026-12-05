@@ -17,12 +17,17 @@ public enum ErrorCode {
     SAME_OLD_PASSWORD(400, "기존 비밀번호와 동일한 비밀번호로 변경할 수 없습니다."),
     INVALID_PASSWORD_CONFIRM(400, "비밀번호 확인이 일치하지 않습니다."),
 
+    INVALID_EXCEL_HALF(400, "반기는 1 또는 2만 입력할 수 있습니다."),
+    INVALID_EXCEL_DATE(400, "유효하지 않은 날짜 형식입니다."),
+    EXCEL_GENERATION_FAILED(507, "엑셀 파일 생성 중 오류가 발생했습니다."),
+
     BAD_REQUEST(400, "잘못된 요청입니다."),
     INTERNAL_SERVER_ERROR(500, "서버 내부 오류가 발생했습니다."),
 
     PASSWORD_MISMATCH(401, "비밀 번호가 일치 하지 않습니다."),
 
     PURPOSE_NOT_FOUND(404, "해당 이용대장이 존재하지 않습니다."),
+    PURPOSE_ALREADY_EXISTS(409, "이미 존재하는 이용대장 이름입니다."),
     PURPOSE_NOT_MODIFIABLE(400, "해당 이용대장은 수정하거나 삭제할 수 없습니다."),
 
     USER_NOT_FOUND(404, "해당 회원이 존재하지 않습니다."),

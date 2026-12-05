@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,6 +16,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Slice<User> findAllBy(Pageable pageable);
 
     List<User> findAllByNameContainingOrderByIdAsc(String name);
+
+    List<User> findAllByApplyDateBeforeOrderByIdAsc(LocalDate endExclusive);
 
     boolean existsByPhone(String phone);
 

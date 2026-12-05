@@ -41,22 +41,29 @@ public class UpdateVisitPurposeService {
             throw LogCheckedOutException.EXCEPTION;
         }
         List<Long> purposeIds = request.purpose().stream().distinct().toList();
-        List<Purpose> purposes = new ArrayList<>(purposeRepository.findAllById(purposeIds));
+        List<VisitPurpose> previous = visitPurposeRepository.findAllByLogId(log.getId());
+        List<Purpose> purposes = new ArrayList<>(purposeRepository.findAllByIdInAndDeletedFalse(purposeIds));
+        for (VisitPurpose selected : previous) {
+            Purpose purpose = selected.getPurpose();
+            if (purpose.isDeleted() && purposeIds.contains(purpose.getId())
+                    && purposes.stream().noneMatch(existing -> existing.getId().equals(purpose.getId()))) {
+                purposes.add(purpose);
+            }
+        }
         if (purposes.size() != purposeIds.size()) {
             throw InvalidVisitPurposeException.EXCEPTION;
         }
-        Purpose rest = purposeRepository.findFirstByPurposeNameOrderByIdAsc("휴식")
-                .orElseThrow(() -> InvalidVisitPurposeException.EXCEPTION);
-        if (purposes.stream().noneMatch(purpose -> purpose.getId().equals(rest.getId()))) {
-            purposes.add(rest);
-        }
+        purposeRepository.findFirstByPurposeNameAndDeletedFalseOrderByIdAsc("휴식").ifPresent(rest -> {
+            if (purposes.stream().noneMatch(purpose -> purpose.getId().equals(rest.getId()))) {
+                purposes.add(rest);
+            }
+        });
         for (PurposeUsage usage : purposeUsageRepository.findUsagesByLogId(log.getId())) {
             if (!usage.isCompleted() && usage.getEndAt().isAfter(now)
                     && !purposeIds.contains(usage.getPurpose().getId())) {
                 throw InvalidVisitPurposeException.EXCEPTION;
             }
         }
-        List<VisitPurpose> previous = visitPurposeRepository.findAllByLogId(log.getId());
         for (VisitPurpose selected : previous) {
             if (purposes.stream().noneMatch(purpose -> purpose.getId().equals(selected.getPurpose().getId()))) {
                 visitPurposeRepository.delete(selected);

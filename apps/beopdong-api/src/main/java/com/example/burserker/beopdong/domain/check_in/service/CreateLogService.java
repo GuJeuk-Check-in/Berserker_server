@@ -34,15 +34,15 @@ public class CreateLogService {
         User user = userRepository.findById(request.userId())
                 .orElseThrow(() -> UserNotFoundException.EXCEPTION);
         List<Long> purposeIds = request.purpose().stream().distinct().toList();
-        List<Purpose> purposes = new ArrayList<>(purposeRepository.findAllById(purposeIds));
+        List<Purpose> purposes = new ArrayList<>(purposeRepository.findAllByIdInAndDeletedFalse(purposeIds));
         if (purposes.size() != purposeIds.size()) {
             throw CheckInPurposeNotFoundException.EXCEPTION;
         }
-        Purpose rest = purposeRepository.findFirstByPurposeNameOrderByIdAsc("휴식")
-                .orElseThrow(() -> CheckInPurposeNotFoundException.EXCEPTION);
-        if (purposes.stream().noneMatch(purpose -> purpose.getId().equals(rest.getId()))) {
-            purposes.add(rest);
-        }
+        purposeRepository.findFirstByPurposeNameAndDeletedFalseOrderByIdAsc("휴식").ifPresent(rest -> {
+            if (purposes.stream().noneMatch(purpose -> purpose.getId().equals(rest.getId()))) {
+                purposes.add(rest);
+            }
+        });
         LocalDateTime now = LocalDateTime.now(ZoneId.of("Asia/Seoul"));
         Log log = logRepository.save(Log.create(user, now));
         for (Purpose purpose : purposes) {
