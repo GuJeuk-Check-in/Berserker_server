@@ -25,6 +25,6 @@ public interface LogRepository extends JpaRepository<Log, Long> {
     @Query("SELECT log FROM Log log WHERE log.deleted = false AND log.checkedOutAt IS NULL AND (log.user IS NOT NULL OR log.age IS NOT NULL) ORDER BY log.visitAt DESC, log.id DESC")
     List<Log> findLogs(Pageable pageable);
 
-    @Query("SELECT log FROM Log log WHERE log.deleted = false AND (log.user IS NOT NULL OR log.age IS NOT NULL) ORDER BY log.visitAt DESC, log.id DESC")
+    @Query("SELECT log FROM Log log WHERE log.deleted = false ORDER BY log.visitAt DESC, log.id DESC")
     Page<Log> findOrganLogs(Pageable pageable);
 }
