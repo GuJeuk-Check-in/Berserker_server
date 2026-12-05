@@ -38,7 +38,7 @@ public class CreatePcFormService {
         if (log.getAge() == null || log.getAge() >= 20) {
             throw InvalidFormPurposeException.EXCEPTION;
         }
-        Purpose purpose = visitPurposeRepository.findByLogIdAndPurposePurposeName(log.getId(), "인터넷")
+        Purpose purpose = visitPurposeRepository.findByLogIdAndPurposePurposeNameAndPurposeDeletedFalse(log.getId(), "인터넷")
                 .orElseThrow(() -> InvalidFormPurposeException.EXCEPTION).getPurpose();
 
         boolean active = log.getUser() == null

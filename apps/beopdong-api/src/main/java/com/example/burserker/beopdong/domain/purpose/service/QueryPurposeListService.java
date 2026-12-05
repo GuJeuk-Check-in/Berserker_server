@@ -16,7 +16,7 @@ public class QueryPurposeListService {
 
     @Transactional(readOnly = true)
     public List<PurposeResponse> execute() {
-        return purposeRepository.findAllByOrderByPurposeIndexAsc().stream()
+        return purposeRepository.findAllByDeletedFalseOrderByPurposeIndexAsc().stream()
                 .map(PurposeResponse::from)
                 .toList();
     }

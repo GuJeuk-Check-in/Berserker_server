@@ -16,7 +16,8 @@ public record UserDetailResponse(
         Gender gender,
         String phone,
         LocalDate birthYMD,
-        LocalDate applyDate
+        LocalDate applyDate,
+        int visitCount
 ) {
     public static UserDetailResponse from(User user) {
         return new UserDetailResponse(
@@ -29,7 +30,8 @@ public record UserDetailResponse(
                 user.getGender(),
                 user.getPhone(),
                 user.getBirthYMD(),
-                user.getApplyDate()
+                user.getApplyDate(),
+                user.getVisitCount()
         );
     }
 }

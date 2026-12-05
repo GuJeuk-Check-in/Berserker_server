@@ -12,6 +12,8 @@ import java.util.Optional;
 
 public interface PurposeUsageRepository extends JpaRepository<PurposeUsage, Long> {
 
+    boolean existsByPurposeIdAndCompletedFalseAndEndAtAfter(Long purposeId, LocalDateTime now);
+
     @Query("""
             SELECT COUNT(usage) > 0
             FROM PurposeUsage usage JOIN usage.logs visitor

@@ -7,7 +7,6 @@ import com.example.burserker.beopdong.domain.log.domain.Log;
 import com.example.burserker.beopdong.domain.log.domain.VisitPurpose;
 import com.example.burserker.beopdong.domain.log.domain.repository.VisitPurposeRepository;
 import com.example.burserker.beopdong.domain.purpose.domain.repository.PurposeRepository;
-import com.example.burserker.beopdong.domain.purpose.exception.PurposeNotFoundException;
 import com.example.burserker.beopdong.domain.log.domain.repository.LogRepository;
 import com.example.burserker.beopdong.domain.purpose.domain.Purpose;
 import com.example.burserker.beopdong.domain.purpose.facade.PurposeFacade;
@@ -50,11 +49,11 @@ public class UserSignUpService {
         }
 
         List<Purpose> purposes = new ArrayList<>(purposeFacade.getPurposesByIds(request.purpose()));
-        Purpose rest = purposeRepository.findFirstByPurposeNameOrderByIdAsc("휴식")
-                .orElseThrow(() -> PurposeNotFoundException.EXCEPTION);
-        if (purposes.stream().noneMatch(purpose -> purpose.getId().equals(rest.getId()))) {
-            purposes.add(rest);
-        }
+        purposeRepository.findFirstByPurposeNameAndDeletedFalseOrderByIdAsc("휴식").ifPresent(rest -> {
+            if (purposes.stream().noneMatch(purpose -> purpose.getId().equals(rest.getId()))) {
+                purposes.add(rest);
+            }
+        });
 
         int grade = schoolGradeService.validateGrade(
                 request.schoolType(), request.grade()
