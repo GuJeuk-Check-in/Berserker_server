@@ -41,7 +41,15 @@ public class UpdateVisitPurposeService {
             throw LogCheckedOutException.EXCEPTION;
         }
         List<Long> purposeIds = request.purpose().stream().distinct().toList();
+        List<VisitPurpose> previous = visitPurposeRepository.findAllByLogId(log.getId());
         List<Purpose> purposes = new ArrayList<>(purposeRepository.findAllByIdInAndDeletedFalse(purposeIds));
+        for (VisitPurpose selected : previous) {
+            Purpose purpose = selected.getPurpose();
+            if (purpose.isDeleted() && purposeIds.contains(purpose.getId())
+                    && purposes.stream().noneMatch(existing -> existing.getId().equals(purpose.getId()))) {
+                purposes.add(purpose);
+            }
+        }
         if (purposes.size() != purposeIds.size()) {
             throw InvalidVisitPurposeException.EXCEPTION;
         }
@@ -56,7 +64,6 @@ public class UpdateVisitPurposeService {
                 throw InvalidVisitPurposeException.EXCEPTION;
             }
         }
-        List<VisitPurpose> previous = visitPurposeRepository.findAllByLogId(log.getId());
         for (VisitPurpose selected : previous) {
             if (purposes.stream().noneMatch(purpose -> purpose.getId().equals(selected.getPurpose().getId()))) {
                 visitPurposeRepository.delete(selected);
