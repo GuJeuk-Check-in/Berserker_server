@@ -48,6 +48,7 @@ def deploy():
             look_for_keys=False, timeout=20, banner_timeout=20, auth_timeout=30,
         )
         with client.invoke_shell(term="dumb") as channel:
+            channel.sendall(b"exec /usr/local/sbin/burserker-deploy\n")
             wait_for(channel, {b"SCHOOL_DEPLOY_READY"}, 45)
             payload = {
                 "service": os.environ["SERVICE"],
