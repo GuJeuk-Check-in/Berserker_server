@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -40,7 +41,16 @@ public class UpdateOrganLogService {
             throw OrganLogRequiredException.EXCEPTION;
         }
         List<Long> ids = request.purpose().stream().distinct().toList();
-        List<Purpose> purposes = purposeRepository.findAllById(ids);
+        List<VisitPurpose> previous = visitPurposeRepository.findAllByLogId(logId);
+        List<Purpose> purposes = new ArrayList<>(purposeRepository.findAllByIdInAndDeletedFalse(ids));
+        // 이미 연결된 삭제 항목은 과거 방명록 수정 시 유지할 수 있다.
+        for (VisitPurpose selected : previous) {
+            Purpose purpose = selected.getPurpose();
+            if (purpose.isDeleted() && ids.contains(purpose.getId())
+                    && purposes.stream().noneMatch(existing -> existing.getId().equals(purpose.getId()))) {
+                purposes.add(purpose);
+            }
+        }
         if (purposes.size() != ids.size()) {
             throw OrganLogPurposeNotFoundException.EXCEPTION;
         }
@@ -53,7 +63,6 @@ public class UpdateOrganLogService {
         }
         log.update(request.name(), age, gender, request.phone(),
                 request.visitDate().atTime(request.visitTime()), request.visitPurpose(), request.note());
-        List<VisitPurpose> previous = visitPurposeRepository.findAllByLogId(logId);
         for (VisitPurpose selected : previous) {
             if (purposes.stream().noneMatch(purpose -> purpose.getId().equals(selected.getPurpose().getId()))) {
                 visitPurposeRepository.delete(selected);

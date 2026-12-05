@@ -7,8 +7,10 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.DynamicUpdate;
 
 @Entity
+@DynamicUpdate
 @Getter
 @Builder
 @AllArgsConstructor
@@ -27,6 +29,17 @@ public class Purpose extends BaseIdEntity {
 
     @Column(nullable = false)
     private boolean locked;
+
+    @Column(nullable = false)
+    private boolean deleted;
+
+    public boolean isLocked() {
+        return locked || "인터넷".equals(purposeName) || "탁구".equals(purposeName) || "노래방".equals(purposeName);
+    }
+
+    public void markDeleted() {
+        this.deleted = true;
+    }
 
     public void updatePurpose(String purposeName) {
         this.purposeName = purposeName;

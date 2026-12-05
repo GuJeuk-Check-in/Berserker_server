@@ -8,11 +8,17 @@ import java.util.Optional;
 
 public interface PurposeRepository extends JpaRepository<Purpose, Long> {
 
-    Optional<Purpose> findFirstByPurposeNameOrderByIdAsc(String purposeName);
+    Optional<Purpose> findByIdAndDeletedFalse(Long id);
 
-    List<Purpose> findAllByOrganIdAndPurposeIndexGreaterThan(Long organId, int purposeIndex);
+    List<Purpose> findAllByIdInAndDeletedFalse(List<Long> ids);
 
-    List<Purpose> findAllByOrderByPurposeIndexAsc();
+    long countByOrganIdAndDeletedFalse(Long organId);
 
-    Optional<Purpose> findFirstByOrganIdOrderByPurposeIndexDesc(Long organId);
+    Optional<Purpose> findFirstByPurposeNameAndDeletedFalseOrderByIdAsc(String purposeName);
+
+    List<Purpose> findAllByOrganIdAndDeletedFalseAndPurposeIndexGreaterThan(Long organId, int purposeIndex);
+
+    List<Purpose> findAllByDeletedFalseOrderByPurposeIndexAsc();
+
+    Optional<Purpose> findFirstByOrganIdAndDeletedFalseOrderByPurposeIndexDesc(Long organId);
 }
