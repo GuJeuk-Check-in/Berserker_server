@@ -41,15 +41,15 @@ public class UpdateVisitPurposeService {
             throw LogCheckedOutException.EXCEPTION;
         }
         List<Long> purposeIds = request.purpose().stream().distinct().toList();
-        List<Purpose> purposes = new ArrayList<>(purposeRepository.findAllById(purposeIds));
+        List<Purpose> purposes = new ArrayList<>(purposeRepository.findAllByIdInAndDeletedFalse(purposeIds));
         if (purposes.size() != purposeIds.size()) {
             throw InvalidVisitPurposeException.EXCEPTION;
         }
-        Purpose rest = purposeRepository.findFirstByPurposeNameOrderByIdAsc("휴식")
-                .orElseThrow(() -> InvalidVisitPurposeException.EXCEPTION);
-        if (purposes.stream().noneMatch(purpose -> purpose.getId().equals(rest.getId()))) {
-            purposes.add(rest);
-        }
+        purposeRepository.findFirstByPurposeNameAndDeletedFalseOrderByIdAsc("휴식").ifPresent(rest -> {
+            if (purposes.stream().noneMatch(purpose -> purpose.getId().equals(rest.getId()))) {
+                purposes.add(rest);
+            }
+        });
         for (PurposeUsage usage : purposeUsageRepository.findUsagesByLogId(log.getId())) {
             if (!usage.isCompleted() && usage.getEndAt().isAfter(now)
                     && !purposeIds.contains(usage.getPurpose().getId())) {

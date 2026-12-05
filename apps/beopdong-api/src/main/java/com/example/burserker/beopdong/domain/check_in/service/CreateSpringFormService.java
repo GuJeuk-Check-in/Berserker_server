@@ -40,7 +40,7 @@ public class CreateSpringFormService {
         if (log.getAge() == null || log.getAge() >= 20) {
             throw InvalidFormPurposeException.EXCEPTION;
         }
-        Purpose purpose = purposeRepository.findById(request.purpose())
+        Purpose purpose = purposeRepository.findByIdAndDeletedFalse(request.purpose())
                 .orElseThrow(() -> InvalidFormPurposeException.EXCEPTION);
 
         if ((!"노래방".equals(purpose.getPurposeName()) && !"탁구".equals(purpose.getPurposeName()))

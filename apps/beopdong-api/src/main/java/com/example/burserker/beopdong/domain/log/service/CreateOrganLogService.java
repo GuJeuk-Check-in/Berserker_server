@@ -33,7 +33,7 @@ public class CreateOrganLogService {
             throw OrganLogRequiredException.EXCEPTION;
         }
         List<Long> ids = request.purpose().stream().distinct().toList();
-        List<Purpose> purposes = purposeRepository.findAllById(ids);
+        List<Purpose> purposes = purposeRepository.findAllByIdInAndDeletedFalse(ids);
         if (purposes.size() != ids.size()) {
             throw OrganLogPurposeNotFoundException.EXCEPTION;
         }
