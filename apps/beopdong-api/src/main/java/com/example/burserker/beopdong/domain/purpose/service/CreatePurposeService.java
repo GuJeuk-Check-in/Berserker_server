@@ -3,6 +3,7 @@ package com.example.burserker.beopdong.domain.purpose.service;
 import com.example.burserker.beopdong.domain.organ.domain.Organ;
 import com.example.burserker.beopdong.domain.organ.facade.OrganFacade;
 import com.example.burserker.beopdong.domain.purpose.domain.Purpose;
+import com.example.burserker.beopdong.domain.purpose.exception.PurposeAlreadyExistsException;
 import com.example.burserker.beopdong.domain.purpose.domain.repository.PurposeRepository;
 import com.example.burserker.beopdong.domain.purpose.presentation.dto.request.PurposeRequest;
 import com.example.burserker.beopdong.domain.purpose.presentation.dto.response.PurposeResponse;
@@ -20,6 +21,10 @@ public class CreatePurposeService {
     @Transactional
     public PurposeResponse execute(Long organId, PurposeRequest request) {
         Organ organ = organFacade.getOrganWithLock(organId);
+        String purposeName = request.purposeName().trim();
+        if (purposeRepository.existsDuplicateName(organId, purposeName, null)) {
+            throw PurposeAlreadyExistsException.EXCEPTION;
+        }
 
         int purposeIndex =
                 purposeRepository.findFirstByOrganIdAndDeletedFalseOrderByPurposeIndexDesc(organId)
@@ -28,7 +33,7 @@ public class CreatePurposeService {
 
         Purpose purpose = purposeRepository.save(
                 Purpose.builder()
-                        .purposeName(request.purposeName())
+                        .purposeName(purposeName)
                         .purposeIndex(purposeIndex)
                         .organ(organ)
                         .build()
