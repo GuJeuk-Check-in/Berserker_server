@@ -61,6 +61,13 @@ public class GlobalExceptionHandler {
             return new ResponseEntity<>(response, HttpStatus.CONFLICT);
         }
 
+        // 동시 요청이 사전 검사를 함께 통과해 사용자 동일 시간 제약에 걸린 경우
+        if (message != null && message.contains("uk_reservation_user_time")) {
+            ErrorCode errorCode = ErrorCode.USER_RESERVATION_TIME_DUPLICATED;
+            ErrorResponse response = ErrorResponse.of(errorCode, errorCode.getErrorMessage());
+            return new ResponseEntity<>(response, HttpStatus.valueOf(errorCode.getStatusCode()));
+        }
+
         ErrorCode errorCode = ErrorCode.BAD_REQUEST;
         ErrorResponse response = ErrorResponse.of(errorCode, errorCode.getErrorMessage());
 

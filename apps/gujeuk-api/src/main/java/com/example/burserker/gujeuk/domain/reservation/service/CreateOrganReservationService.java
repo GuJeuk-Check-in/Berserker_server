@@ -67,6 +67,9 @@ public class CreateOrganReservationService {
             if  (message != null && message.contains("uk_reservation_slot")) {
                 throw ReservationAlreadyExistException.EXCEPTION;
             }
+            if (message != null && message.contains("uk_reservation_user_time")) {
+                throw UserReservationTimeDuplicatedException.EXCEPTION;
+            }
             throw e;
         }
     }
