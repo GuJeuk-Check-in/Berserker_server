@@ -19,9 +19,15 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "purpose_reservation", uniqueConstraints = @UniqueConstraint(
-        name = "uk_reservation_slot",
-        columnNames = {"purpose_id", "slot_sub_purpose_id", "reservation_date", "start_time"}))
+@Table(name = "purpose_reservation", uniqueConstraints = {
+        @UniqueConstraint(
+                name = "uk_reservation_slot",
+                columnNames = {"purpose_id", "slot_sub_purpose_id", "reservation_date", "start_time"}),
+    @UniqueConstraint(
+
+            name = "uk_reservation_user_time",
+            columnNames = {"user_id","reservation_date","start_time"})
+})
 @Getter
 @Builder
 @NoArgsConstructor
