@@ -3,6 +3,7 @@ package com.example.burserker.gujeuk.domain.user.service;
 import com.example.burserker.gujeuk.domain.purpose.domain.ReservationTarget;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeReservationRepository;
 import com.example.burserker.gujeuk.domain.purpose.facade.ReservationTargetFacade;
+import com.example.burserker.gujeuk.domain.reservation.exception.UserReservationTimeDuplicatedException;
 import com.example.burserker.gujeuk.domain.user.presentation.dto.request.PurposeReservationCreateRequest;
 import com.example.burserker.gujeuk.domain.user.domain.User;
 import com.example.burserker.gujeuk.domain.user.domain.repository.UserRepository;
@@ -33,6 +34,12 @@ public class CreateReservationService {
                 GUJEUK_ORGAN_ID, request.purpose(), request.purposeId(), request.subPurposeId());
 
         LocalDateTime now = LocalDateTime.now(KST);
+
+        // 한 사용자는 같은 시간에 한 시설만 예약할 수 있다
+        if (reservationRepository.existsByUserIdAndReservationDateAndStartTime(
+                user.getId(), now.toLocalDate(), request.startTime())) {
+            throw UserReservationTimeDuplicatedException.EXCEPTION;
+        }
 
         // 중복 슬롯은 uk_reservation_slot 위반으로 GlobalExceptionHandler가 409로 바꾼다
         reservationRepository.saveAndFlush(target.reservationBuilder()

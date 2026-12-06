@@ -5,6 +5,7 @@ import com.example.burserker.gujeuk.domain.purpose.domain.ReservationTarget;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeReservationRepository;
 import com.example.burserker.gujeuk.domain.purpose.facade.ReservationTargetFacade;
 import com.example.burserker.gujeuk.domain.reservation.exception.ReservationAlreadyExistException;
+import com.example.burserker.gujeuk.domain.reservation.exception.UserReservationTimeDuplicatedException;
 import com.example.burserker.gujeuk.domain.reservation.presentation.dto.request.ReservationCreateRequest;
 import com.example.burserker.gujeuk.domain.user.domain.User;
 import com.example.burserker.gujeuk.domain.user.domain.repository.UserRepository;
@@ -43,6 +44,12 @@ public class CreateOrganReservationService {
         if (purposeReservationRepository.existsByPurposeIdAndSlotSubPurposeIdAndReservationDateAndStartTime(
                 target.purpose().getId(), target.slotSubPurposeId(), today, request.startTime())) {
             throw ReservationAlreadyExistException.EXCEPTION;
+        }
+
+        // 한 사용자는 같은 시간에 한 시설만 예약할 수 있다
+        if (purposeReservationRepository.existsByUserIdAndReservationDateAndStartTime(
+                user.getId(), today, request.startTime())) {
+            throw UserReservationTimeDuplicatedException.EXCEPTION;
         }
 
         try {
