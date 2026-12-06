@@ -68,6 +68,13 @@ public class GlobalExceptionHandler {
             return new ResponseEntity<>(response, HttpStatus.valueOf(errorCode.getStatusCode()));
         }
 
+        // 동시 요청이 사전 검사를 함께 통과해 같은 시설 하루 한 번 제약에 걸린 경우
+        if (message != null && message.contains("uk_reservation_user_daily_unit")) {
+            ErrorCode errorCode = ErrorCode.USER_RESERVATION_DAILY_UNIT_DUPLICATED;
+            ErrorResponse response = ErrorResponse.of(errorCode, errorCode.getErrorMessage());
+            return new ResponseEntity<>(response, HttpStatus.valueOf(errorCode.getStatusCode()));
+        }
+
         ErrorCode errorCode = ErrorCode.BAD_REQUEST;
         ErrorResponse response = ErrorResponse.of(errorCode, errorCode.getErrorMessage());
 

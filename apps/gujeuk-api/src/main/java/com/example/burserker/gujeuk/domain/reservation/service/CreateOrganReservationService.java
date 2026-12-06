@@ -5,6 +5,7 @@ import com.example.burserker.gujeuk.domain.purpose.domain.ReservationTarget;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeReservationRepository;
 import com.example.burserker.gujeuk.domain.purpose.facade.ReservationTargetFacade;
 import com.example.burserker.gujeuk.domain.reservation.exception.ReservationAlreadyExistException;
+import com.example.burserker.gujeuk.domain.reservation.exception.UserReservationDailyUnitDuplicatedException;
 import com.example.burserker.gujeuk.domain.reservation.exception.UserReservationTimeDuplicatedException;
 import com.example.burserker.gujeuk.domain.reservation.presentation.dto.request.ReservationCreateRequest;
 import com.example.burserker.gujeuk.domain.user.domain.User;
@@ -52,6 +53,12 @@ public class CreateOrganReservationService {
             throw UserReservationTimeDuplicatedException.EXCEPTION;
         }
 
+        // 한 사용자는 같은 시설을 하루에 한 번만 예약할 수 있다
+        if (purposeReservationRepository.existsByUserIdAndPurposeIdAndSlotSubPurposeIdAndReservationDate(
+                user.getId(), target.purpose().getId(), target.slotSubPurposeId(), today)) {
+            throw UserReservationDailyUnitDuplicatedException.EXCEPTION;
+        }
+
         try {
             purposeReservationRepository.saveAndFlush(target.reservationBuilder()
                     .user(user)
@@ -69,6 +76,9 @@ public class CreateOrganReservationService {
             }
             if (message != null && message.contains("uk_reservation_user_time")) {
                 throw UserReservationTimeDuplicatedException.EXCEPTION;
+            }
+            if (message != null && message.contains("uk_reservation_user_daily_unit")) {
+                throw UserReservationDailyUnitDuplicatedException.EXCEPTION;
             }
             throw e;
         }
