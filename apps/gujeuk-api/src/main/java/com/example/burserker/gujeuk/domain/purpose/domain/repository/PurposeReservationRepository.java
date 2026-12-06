@@ -41,6 +41,10 @@ public interface PurposeReservationRepository extends JpaRepository<PurposeReser
     boolean existsByPurposeIdAndSlotSubPurposeIdAndReservationDateAndStartTime(
             Long purposeId, Long slotSubPurposeId, LocalDate reservationDate, ReservationTime startTime);
 
+    // 한 사용자가 같은 날짜·같은 시간에 이미 예약했는지 확인한다 (시설 무관)
+    boolean existsByUserIdAndReservationDateAndStartTime(
+            Long userId, LocalDate reservationDate, ReservationTime startTime);
+
     Optional<PurposeReservation> findByIdAndPurposeOrganId(Long id, Long organId);
 
     @Modifying
