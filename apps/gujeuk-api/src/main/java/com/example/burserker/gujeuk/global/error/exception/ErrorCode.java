@@ -37,6 +37,7 @@ public enum ErrorCode {
     RESERVATION_NOT_FOUND(404, "존재하지 않는 예약입니다."),
     RESERVATION_ALREADY_EXIST(409, "이미 해당 시간의 예약이 존재합니다."),
     USER_RESERVATION_TIME_DUPLICATED(409, "이미 같은 시간에 예약한 시설이 있습니다."),
+    USER_RESERVATION_DAILY_UNIT_DUPLICATED(409, "같은 시설은 하루에 한 번만 예약할 수 있습니다."),
 
     USER_NOT_FOUND(404, "해당 유저가 존재 하지 않습니다."),
     PASSWORD_MISMATCH(401, "비밀 번호가 일치 하지 않습니다."),
