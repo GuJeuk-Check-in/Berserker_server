@@ -117,14 +117,25 @@
 
 - 공개 `POST /user/reservation`은 예약만 생성하며 체크인·방문 횟수를 변경하지 않습니다. 기관 ID는 기존 회원가입과 같은 1을 사용합니다.
 - 전화번호가 비면 이름으로, 있으면 이름을 비교하지 않고 전화번호로 회원을 단건 조회합니다. 요청·DB 전화번호의 하이픈을 제거해 비교하며 동일 조건의 회원이 여러 명이면 단건 조회 오류가 발생합니다.
-- `reservation_status=true`인 방문 목적만 허용합니다. 한국 시간 당일 날짜와 09:30~20:30의 1시간 슬롯을 사용하고 지난 시각 검사는 없습니다. 회원의 여러 예약은 허용하되 같은 목적·날짜·시각은 DB 유니크 제약으로 제한합니다.
+- `reservation_status=true`인 방문 목적만 허용합니다. 한국 시간 당일 날짜와 09:30~20:30의 1시간 슬롯을 사용하고 지난 시각 검사는 없습니다. 같은 예약 단위·날짜·시각은 DB 유니크 제약 `uk_reservation_slot`으로 한 건만 허용합니다.
+- 한 회원은 같은 날짜·시각에 한 시설만(`uk_reservation_user_time`, V20), 같은 예약 단위는 하루에 한 번만(`uk_reservation_user_daily_unit`, V21) 예약할 수 있습니다. 예약 단위는 상위 방문목적이며 하위 단위 예약이면 하위 방문목적까지 구분합니다. 공개 예약과 기관 예약 모두 저장 전 사전 검사로 409를 반환하고, 동시 요청으로 DB 제약에 걸려도 같은 409로 변환합니다.
+- V20·V21은 기존 예약에 중복이 있으면 실패하고, 구즉은 기동 시 Flyway를 실행하므로 앱 기동도 실패합니다. 배포 전 대상 DB에서 아래 읽기 전용 쿼리가 모두 0건인지 확인합니다. 중복이 있으면 대상·건수를 공유하고 정리 방법을 확인받은 뒤 배포합니다.
+
+```sql
+SELECT user_id, reservation_date, start_time, COUNT(*) FROM purpose_reservation
+GROUP BY user_id, reservation_date, start_time HAVING COUNT(*) > 1;
+
+SELECT user_id, purpose_id, slot_sub_purpose_id, reservation_date, COUNT(*) FROM purpose_reservation
+GROUP BY user_id, purpose_id, slot_sub_purpose_id, reservation_date HAVING COUNT(*) > 1;
+```
+
 - 회원가입에 `reservationTime`이 있으면 회원 생성 → 체크인 → 예약 순서로 같은 트랜잭션에서 처리합니다. 없으면 기존 가입·체크인만 수행하며 `visitTime`은 필수입니다.
 - V14~V16은 목적 예약 여부·예약 테이블·이름·선택적 전화번호 변경입니다. 실제 운영 적용 여부는 별도 확인해야 합니다.
 - 예약 가능 목적·시간 조회 API와 종료 문자 발송은 구현 범위에 포함되지 않았습니다. 문자 서비스는 미정입니다.
 
 ## 8. 데이터·운영 안전 기준
 
-- 구즉은 Flyway와 `ddl-auto: update`를 함께 사용하므로 앱 기동이 DB를 변경할 수 있습니다. 현재 마이그레이션은 V1~V16이며 V13은 과거 펫 테이블 삭제입니다. 적용 대상 DB와 이력을 확인합니다.
+- 구즉은 Flyway와 `ddl-auto: update`를 함께 사용하므로 앱 기동이 DB를 변경할 수 있습니다. 현재 마이그레이션은 V1~V21이며 V13은 과거 펫 테이블 삭제입니다. 적용 대상 DB와 이력을 확인합니다.
 - DB 변경·복원 전 대상 환경·DB·볼륨을 확인하고 백업합니다. 복원은 `docker compose exec -T`를 사용합니다. 운영 데이터 삭제는 대상·건수를 조회한 후 명시적 확인을 받습니다.
 - Compose 프로젝트·볼륨 이름을 임의 변경하거나 `docker compose down -v`를 정리 명령으로 사용하지 않습니다. Caddy·공유 Redis·운영 MySQL 작업 전 다른 서비스 영향을 확인합니다.
 - secret·토큰·비밀번호·SSH 키·Webhook·DB dump를 출력·문서화·커밋하지 않습니다. 로그는 범위를 제한하고 전체 컨테이너 Env는 출력하지 않습니다. 과거 자격증명 노출의 정리·교체 완료 여부는 별도 확인합니다.
