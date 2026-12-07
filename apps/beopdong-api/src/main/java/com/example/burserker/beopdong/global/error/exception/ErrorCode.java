@@ -12,6 +12,7 @@ public enum ErrorCode {
     INVALID_TOKEN(401, "유효하지 않은 토큰입니다."),
     EXPIRED_TOKEN(401, "만료된 토큰입니다."),
     TOKEN_NOT_FOUND(401, "인증정보가 비어있습니다."),
+    REFRESH_TOKEN_NOT_FOUND(404, "RefreshToken이 존재 하지 않습니다."),
 
     ORGAN_NOT_FOUND(404, "해당 기관 계정이 존재하지 않습니다."),
     SAME_OLD_PASSWORD(400, "기존 비밀번호와 동일한 비밀번호로 변경할 수 없습니다."),
