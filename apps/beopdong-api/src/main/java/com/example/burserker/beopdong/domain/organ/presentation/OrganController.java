@@ -5,6 +5,7 @@ import com.example.burserker.beopdong.domain.organ.presentation.dto.request.Logi
 import com.example.burserker.beopdong.domain.organ.presentation.dto.response.TokenResponse;
 import com.example.burserker.beopdong.domain.organ.service.auth.ChangePasswordService;
 import com.example.burserker.beopdong.domain.organ.service.auth.LoginOrganService;
+import com.example.burserker.beopdong.domain.organ.service.auth.ReissueService;
 import com.example.burserker.beopdong.domain.organ.presentation.dto.response.UsageStatusResponse;
 import com.example.burserker.beopdong.domain.organ.service.QueryUsageStatusService;
 import com.example.burserker.beopdong.domain.organ.service.DailyLogExcelOutPutService;
@@ -21,6 +22,7 @@ import com.example.burserker.beopdong.domain.organ.service.UpdateCompletedUsageS
 import com.example.burserker.beopdong.global.error.ErrorResponse;
 import com.example.burserker.beopdong.global.error.exception.ErrorCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import com.example.burserker.beopdong.domain.organ.service.EndPurposeUsageService;
 import org.springframework.http.HttpStatus;
@@ -33,6 +35,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/organ")
 public class OrganController {
     private final LoginOrganService loginOrganService;
+    private final ReissueService reissueService;
     private final ChangePasswordService changePasswordService;
     private final QueryUsageStatusService queryUsageStatusService;
     private final QueryCompletedUsageService queryCompletedUsageService;
@@ -48,6 +51,11 @@ public class OrganController {
     @PostMapping
     public TokenResponse login(@RequestBody @Valid LoginOrganRequest request) {
         return loginOrganService.execute(request);
+    }
+
+    @PatchMapping("/re-issue")
+    public TokenResponse reissue(Authentication authentication) {
+        return reissueService.execute(authentication);
     }
 
     @PatchMapping
