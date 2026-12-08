@@ -42,12 +42,23 @@ public interface PurposeReservationRepository extends JpaRepository<PurposeReser
             Long purposeId, Long slotSubPurposeId, LocalDate reservationDate, ReservationTime startTime);
 
     // 한 사용자가 같은 날짜·같은 시간에 이미 예약했는지 확인한다 (시설 무관)
-    boolean existsByUserIdAndReservationDateAndStartTime(
-            Long userId, LocalDate reservationDate, ReservationTime startTime);
+    @Query("SELECT CASE WHEN COUNT(r) > 0 THEN true ELSE false END FROM PurposeReservation r "
+            + "WHERE r.user.id = :userId AND r.reservationDate = :reservationDate "
+            + "AND r.startTime = :startTime")
+    boolean existsUserTimeReservation(
+            @Param("userId") Long userId,
+            @Param("reservationDate") LocalDate reservationDate,
+            @Param("startTime") ReservationTime startTime);
 
     // 한 사용자가 같은 예약 단위(방문목적·하위 방문목적)를 같은 날짜에 이미 예약했는지 확인한다
-    boolean existsByUserIdAndPurposeIdAndSlotSubPurposeIdAndReservationDate(
-            Long userId, Long purposeId, Long slotSubPurposeId, LocalDate reservationDate);
+    @Query("SELECT CASE WHEN COUNT(r) > 0 THEN true ELSE false END FROM PurposeReservation r "
+            + "WHERE r.user.id = :userId AND r.purpose.id = :purposeId "
+            + "AND r.slotSubPurposeId = :slotSubPurposeId AND r.reservationDate = :reservationDate")
+    boolean existsUserDailyUnitReservation(
+            @Param("userId") Long userId,
+            @Param("purposeId") Long purposeId,
+            @Param("slotSubPurposeId") Long slotSubPurposeId,
+            @Param("reservationDate") LocalDate reservationDate);
 
     Optional<PurposeReservation> findByIdAndPurposeOrganId(Long id, Long organId);
 

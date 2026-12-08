@@ -37,13 +37,13 @@ public class CreateReservationService {
         LocalDateTime now = LocalDateTime.now(KST);
 
         // 한 사용자는 같은 시간에 한 시설만 예약할 수 있다
-        if (reservationRepository.existsByUserIdAndReservationDateAndStartTime(
+        if (reservationRepository.existsUserTimeReservation(
                 user.getId(), now.toLocalDate(), request.startTime())) {
             throw UserReservationTimeDuplicatedException.EXCEPTION;
         }
 
         // 한 사용자는 같은 시설을 하루에 한 번만 예약할 수 있다
-        if (reservationRepository.existsByUserIdAndPurposeIdAndSlotSubPurposeIdAndReservationDate(
+        if (reservationRepository.existsUserDailyUnitReservation(
                 user.getId(), target.purpose().getId(), target.slotSubPurposeId(), now.toLocalDate())) {
             throw UserReservationDailyUnitDuplicatedException.EXCEPTION;
         }

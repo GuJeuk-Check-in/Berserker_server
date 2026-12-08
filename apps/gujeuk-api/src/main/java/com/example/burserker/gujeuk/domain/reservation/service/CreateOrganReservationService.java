@@ -48,13 +48,13 @@ public class CreateOrganReservationService {
         }
 
         // 한 사용자는 같은 시간에 한 시설만 예약할 수 있다
-        if (purposeReservationRepository.existsByUserIdAndReservationDateAndStartTime(
+        if (purposeReservationRepository.existsUserTimeReservation(
                 user.getId(), today, request.startTime())) {
             throw UserReservationTimeDuplicatedException.EXCEPTION;
         }
 
         // 한 사용자는 같은 시설을 하루에 한 번만 예약할 수 있다
-        if (purposeReservationRepository.existsByUserIdAndPurposeIdAndSlotSubPurposeIdAndReservationDate(
+        if (purposeReservationRepository.existsUserDailyUnitReservation(
                 user.getId(), target.purpose().getId(), target.slotSubPurposeId(), today)) {
             throw UserReservationDailyUnitDuplicatedException.EXCEPTION;
         }
