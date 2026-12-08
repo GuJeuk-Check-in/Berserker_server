@@ -88,7 +88,7 @@ public class Log extends BaseIdEntity {
             return 0;
         }
         long elapsedMinutes = Duration.between(visitAt, now).toMinutes();
-        return Math.max(0, 180 - elapsedMinutes);
+        return Math.max(0, Math.min(180, 180 - elapsedMinutes));
     }
 
     public static Log create(User user, LocalDateTime visitAt) {
