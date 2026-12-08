@@ -5,6 +5,8 @@ import com.example.burserker.gujeuk.domain.purpose.domain.ReservationTarget;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeReservationRepository;
 import com.example.burserker.gujeuk.domain.purpose.facade.ReservationTargetFacade;
 import com.example.burserker.gujeuk.domain.reservation.exception.ReservationAlreadyExistException;
+import com.example.burserker.gujeuk.domain.reservation.exception.UserReservationDailyUnitDuplicatedException;
+import com.example.burserker.gujeuk.domain.reservation.exception.UserReservationTimeDuplicatedException;
 import com.example.burserker.gujeuk.domain.reservation.presentation.dto.request.ReservationCreateRequest;
 import com.example.burserker.gujeuk.domain.user.domain.User;
 import com.example.burserker.gujeuk.domain.user.domain.repository.UserRepository;
@@ -45,6 +47,18 @@ public class CreateOrganReservationService {
             throw ReservationAlreadyExistException.EXCEPTION;
         }
 
+        // 한 사용자는 같은 시간에 한 시설만 예약할 수 있다
+        if (purposeReservationRepository.existsUserTimeReservation(
+                user.getId(), today, request.startTime())) {
+            throw UserReservationTimeDuplicatedException.EXCEPTION;
+        }
+
+        // 한 사용자는 같은 시설을 하루에 한 번만 예약할 수 있다
+        if (purposeReservationRepository.existsUserDailyUnitReservation(
+                user.getId(), target.purpose().getId(), target.slotSubPurposeId(), today)) {
+            throw UserReservationDailyUnitDuplicatedException.EXCEPTION;
+        }
+
         try {
             purposeReservationRepository.saveAndFlush(target.reservationBuilder()
                     .user(user)
@@ -59,6 +73,12 @@ public class CreateOrganReservationService {
             String message = e.getMostSpecificCause().getMessage();
             if  (message != null && message.contains("uk_reservation_slot")) {
                 throw ReservationAlreadyExistException.EXCEPTION;
+            }
+            if (message != null && message.contains("uk_reservation_user_time")) {
+                throw UserReservationTimeDuplicatedException.EXCEPTION;
+            }
+            if (message != null && message.contains("uk_reservation_user_daily_unit")) {
+                throw UserReservationDailyUnitDuplicatedException.EXCEPTION;
             }
             throw e;
         }
