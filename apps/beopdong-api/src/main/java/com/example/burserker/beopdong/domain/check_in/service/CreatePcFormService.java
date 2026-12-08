@@ -3,6 +3,8 @@ package com.example.burserker.beopdong.domain.check_in.service;
 import com.example.burserker.beopdong.domain.check_in.presentation.dto.request.PcFormRequest;
 import com.example.burserker.beopdong.domain.check_in.exception.InvalidFormPurposeException;
 import com.example.burserker.beopdong.domain.check_in.exception.UsageAlreadyActiveException;
+import com.example.burserker.beopdong.domain.check_in.exception.PcSeatDisabledException;
+import com.example.burserker.beopdong.domain.purpose.domain.PcSeatPolicy;
 import com.example.burserker.beopdong.domain.log.domain.Log;
 import com.example.burserker.beopdong.domain.log.exception.LogCheckedOutException;
 import com.example.burserker.beopdong.domain.purpose.domain.PurposeUsage;
@@ -40,6 +42,10 @@ public class CreatePcFormService {
         }
         Purpose purpose = visitPurposeRepository.findByLogIdAndPurposePurposeNameAndPurposeDeletedFalse(log.getId(), "인터넷")
                 .orElseThrow(() -> InvalidFormPurposeException.EXCEPTION).getPurpose();
+
+        if (PcSeatPolicy.isDisabled(request.seat())) {
+            throw PcSeatDisabledException.EXCEPTION;
+        }
 
         boolean active = log.getUser() == null
                 ? purposeUsageRepository.existsActiveLog(log.getId(), now)
