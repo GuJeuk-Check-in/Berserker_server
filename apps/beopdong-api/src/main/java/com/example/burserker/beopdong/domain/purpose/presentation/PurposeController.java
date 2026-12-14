@@ -52,7 +52,7 @@ public class PurposeController {
 
     @GetMapping
     public PurposeListResponse queryAllPurpose() {
-        return new PurposeListResponse(queryPurposeListService.execute());
+        return PurposeListResponse.from(queryPurposeListService.execute());
     }
 
     @PatchMapping("/move")
