@@ -37,9 +37,6 @@ public class CreatePcFormService {
         if (log.isCheckedOut()) {
             throw LogCheckedOutException.EXCEPTION;
         }
-        if (log.getAge() == null || log.getAge() >= 20) {
-            throw InvalidFormPurposeException.EXCEPTION;
-        }
         Purpose purpose = visitPurposeRepository.findByLogIdAndPurposePurposeNameAndPurposeDeletedFalse(log.getId(), "인터넷")
                 .orElseThrow(() -> InvalidFormPurposeException.EXCEPTION).getPurpose();
 

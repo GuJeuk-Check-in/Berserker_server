@@ -7,7 +7,7 @@ import java.time.LocalTime;
 
 public record CompletedUsageDetailResponse(
         Long id,
-        Long purpose,
+        String purpose,
         String name,
         Integer count,
         LocalDate visitDate,
@@ -19,7 +19,7 @@ public record CompletedUsageDetailResponse(
     public static CompletedUsageDetailResponse from(PurposeLog usage) {
         return new CompletedUsageDetailResponse(
                 usage.getId(),
-                usage.getPurpose().getId(),
+                usage.getPurpose().getPurposeName(),
                 usage.getName(),
                 usage.getCount(),
                 usage.getStartAt().toLocalDate(),

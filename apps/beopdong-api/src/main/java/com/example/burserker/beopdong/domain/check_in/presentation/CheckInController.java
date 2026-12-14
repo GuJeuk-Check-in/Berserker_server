@@ -41,9 +41,8 @@ public class CheckInController {
     }
 
     @PostMapping("/adult")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void createAdultLog(@RequestBody @Valid CreateAdultLogRequest request) {
-        createAdultLogService.execute(request);
+    public UserSignUpResponse createAdultLog(@RequestBody @Valid CreateAdultLogRequest request) {
+        return createAdultLogService.execute(request);
     }
 
     @PatchMapping("/purpose")
