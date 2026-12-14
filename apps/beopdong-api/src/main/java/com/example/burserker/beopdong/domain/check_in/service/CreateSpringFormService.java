@@ -37,9 +37,6 @@ public class CreateSpringFormService {
         if (log.isCheckedOut()) {
             throw LogCheckedOutException.EXCEPTION;
         }
-        if (log.getAge() == null || log.getAge() >= 20) {
-            throw InvalidFormPurposeException.EXCEPTION;
-        }
         Purpose purpose = purposeRepository.findByIdAndDeletedFalse(request.purpose())
                 .orElseThrow(() -> InvalidFormPurposeException.EXCEPTION);
 
