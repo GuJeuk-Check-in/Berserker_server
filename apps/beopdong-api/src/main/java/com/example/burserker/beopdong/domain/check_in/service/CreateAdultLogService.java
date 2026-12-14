@@ -2,6 +2,7 @@ package com.example.burserker.beopdong.domain.check_in.service;
 
 import com.example.burserker.beopdong.domain.check_in.exception.CheckInPurposeNotFoundException;
 import com.example.burserker.beopdong.domain.check_in.presentation.dto.request.CreateAdultLogRequest;
+import com.example.burserker.beopdong.domain.check_in.presentation.dto.response.UserSignUpResponse;
 import com.example.burserker.beopdong.domain.log.domain.Log;
 import com.example.burserker.beopdong.domain.log.domain.VisitPurpose;
 import com.example.burserker.beopdong.domain.log.domain.repository.LogRepository;
@@ -24,7 +25,7 @@ public class CreateAdultLogService {
     private final VisitPurposeRepository visitPurposeRepository;
 
     @Transactional
-    public void execute(CreateAdultLogRequest request) {
+    public UserSignUpResponse execute(CreateAdultLogRequest request) {
         List<Long> ids = request.purpose().stream().distinct().toList();
         List<Purpose> purposes = purposeRepository.findAllByIdInAndDeletedFalse(ids);
         if (purposes.size() != ids.size()) {
@@ -34,5 +35,6 @@ public class CreateAdultLogService {
         for (Purpose purpose : purposes) {
             visitPurposeRepository.save(VisitPurpose.create(log, purpose));
         }
+        return UserSignUpResponse.from(log.getId(), purposes);
     }
 }
