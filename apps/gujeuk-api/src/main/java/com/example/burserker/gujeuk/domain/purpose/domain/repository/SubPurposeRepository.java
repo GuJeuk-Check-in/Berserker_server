@@ -23,7 +23,6 @@ public interface SubPurposeRepository extends JpaRepository<SubPurpose, Long> {
     Optional<SubPurpose> findWithLockByPurposeIdAndSubPurposeNameAndIdNot(
             Long purposeId, String subPurposeName, Long id);
 
-    boolean existsByPurposeId(Long purposeId);
 
     void deleteAllByPurposeId(Long purposeId);
 

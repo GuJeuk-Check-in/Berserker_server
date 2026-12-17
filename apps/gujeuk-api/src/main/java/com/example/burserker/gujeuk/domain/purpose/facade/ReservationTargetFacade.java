@@ -3,7 +3,6 @@ package com.example.burserker.gujeuk.domain.purpose.facade;
 import com.example.burserker.gujeuk.domain.purpose.domain.Purpose;
 import com.example.burserker.gujeuk.domain.purpose.domain.ReservationTarget;
 import com.example.burserker.gujeuk.domain.purpose.domain.SubPurpose;
-import com.example.burserker.gujeuk.domain.purpose.domain.enums.ReservationStatus;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeRepository;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.SubPurposeRepository;
 import com.example.burserker.gujeuk.domain.purpose.exception.PurposeNotFoundException;
@@ -51,24 +50,19 @@ public class ReservationTargetFacade {
 
         List<ReservationTarget> targets = new ArrayList<>();
         for (Purpose purpose : purposeRepository.findAllByOrganIdOrderByPurposeIndexAscIdAsc(organId)) {
-            if (purpose.getReservationStatus() == ReservationStatus.RESERVATION) {
-                targets.add(ReservationTarget.of(purpose));
-            } else if (purpose.getReservationStatus() == ReservationStatus.SUB_INCLUDE) {
+            if (purpose.isSubInclude()) {
                 subPurposesByPurposeId.getOrDefault(purpose.getId(), List.of()).stream()
-                        .filter(SubPurpose::isReservable)
                         .map(subPurpose -> new ReservationTarget(purpose, subPurpose))
                         .forEach(targets::add);
+            } else {
+                targets.add(ReservationTarget.of(purpose));
             }
         }
         return targets;
     }
 
     public static boolean isReservable(ReservationTarget target) {
-        if (target.subPurpose() == null) {
-            return target.purpose().getReservationStatus() == ReservationStatus.RESERVATION;
-        }
-        return target.purpose().getReservationStatus() == ReservationStatus.SUB_INCLUDE
-                && target.subPurpose().isReservable();
+        return target.subPurpose() != null || !target.purpose().isSubInclude();
     }
 
     private SubPurpose getSubPurpose(Long organId, Long purposeId, Long subPurposeId) {

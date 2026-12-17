@@ -1,7 +1,6 @@
 package com.example.burserker.gujeuk.domain.user.presentation.dto.response;
 
 import com.example.burserker.gujeuk.domain.purpose.domain.Purpose;
-import com.example.burserker.gujeuk.domain.purpose.domain.enums.ReservationStatus;
 import com.example.burserker.gujeuk.domain.purpose.presentation.dto.response.SubPurposeResponse;
 import java.util.List;
 import lombok.Builder;
@@ -10,14 +9,14 @@ import lombok.Builder;
 public record UsagePurposeResponse(
     Long id,
     String purpose,
-    ReservationStatus reservationStatus,
+    boolean subInclude,
     List<SubPurposeResponse> subPurposes
 ) {
     public static UsagePurposeResponse of(Purpose purpose, List<SubPurposeResponse> subPurposes) {
         return UsagePurposeResponse.builder()
             .id(purpose.getId())
             .purpose(purpose.getPurposeName())
-            .reservationStatus(purpose.getReservationStatus())
+            .subInclude(purpose.isSubInclude())
             .subPurposes(subPurposes)
             .build();
     }

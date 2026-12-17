@@ -6,14 +6,12 @@ import lombok.Builder;
 @Builder
 public record SubPurposeResponse(
         Long subPurposeId,
-        String subPurpose,
-        boolean subPurposeReservation
+        String subPurpose
 ) {
     public static SubPurposeResponse from(SubPurpose subPurpose) {
         return SubPurposeResponse.builder()
                 .subPurposeId(subPurpose.getId())
                 .subPurpose(subPurpose.getSubPurposeName())
-                .subPurposeReservation(subPurpose.isReservable())
                 .build();
     }
 }

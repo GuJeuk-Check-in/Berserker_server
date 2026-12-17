@@ -4,7 +4,6 @@ import com.example.burserker.gujeuk.domain.organ.domain.Organ;
 import com.example.burserker.gujeuk.domain.organ.facade.OrganFacade;
 import com.example.burserker.gujeuk.domain.purpose.domain.Purpose;
 import com.example.burserker.gujeuk.domain.purpose.domain.SubPurpose;
-import com.example.burserker.gujeuk.domain.purpose.domain.enums.ReservationStatus;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeRepository;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeReservationRepository;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.SubPurposeRepository;
@@ -36,13 +35,11 @@ public class CreateSubPurposeService {
 
         Purpose purpose = lockedPurpose.orElseGet(() -> createPurpose(organ, request.purpose()));
 
-        // RESERVATION → SUB_INCLUDE: 상위 단위로는 더 예약할 수 없으므로 오늘 이후 상위 단위 예약을 정리한다
-        if (purpose.isReservable()) {
+        if (!purpose.isSubInclude()) {
             purposeReservationRepository.deletePurposeUnitReservationsFrom(
                     purpose.getId(), LocalDate.now(ZoneId.of("Asia/Seoul")));
+            purpose.changeSubInclude(true);
         }
-
-        purpose.changeToSubInclude();
 
         if (subPurposeRepository.existsByPurposeIdAndSubPurposeName(purpose.getId(), request.subPurpose())) {
             throw SubPurposeAlreadyExistException.EXCEPTION;
@@ -55,7 +52,6 @@ public class CreateSubPurposeService {
                         .purpose(purpose)
                         .subPurposeName(request.subPurpose())
                         .subPurposeIndex(subPurposeIndex)
-                        .reservationStatus(request.subPurposeReservation())
                         .build()
         );
     }
@@ -67,7 +63,7 @@ public class CreateSubPurposeService {
                 Purpose.builder()
                         .purposeName(purposeName)
                         .purposeIndex(purposeIndex)
-                        .reservationStatus(ReservationStatus.SUB_INCLUDE)
+                        .subInclude(true)
                         .organ(organ)
                         .build()
         );

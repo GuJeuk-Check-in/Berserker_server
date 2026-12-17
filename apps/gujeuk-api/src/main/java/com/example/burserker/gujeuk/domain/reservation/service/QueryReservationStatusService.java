@@ -1,7 +1,6 @@
 package com.example.burserker.gujeuk.domain.reservation.service;
 
 import com.example.burserker.gujeuk.domain.purpose.domain.ReservationTarget;
-import com.example.burserker.gujeuk.domain.purpose.domain.enums.ReservationStatus;
 import com.example.burserker.gujeuk.domain.purpose.domain.enums.ReservationTime;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeReservationRepository;
 import com.example.burserker.gujeuk.domain.purpose.facade.ReservationTargetFacade;
@@ -53,7 +52,7 @@ public class QueryReservationStatusService {
                 .map(includePhone ? ReservationResponse::from : ReservationResponse::withoutPhone)
                 .toList();
 
-        // 예약 가능 단위: RESERVATION 상위 + SUB_INCLUDE 상위의 예약 가능 하위
+        // 예약 가능 단위: 하위가 없는 상위 + 하위 목적
         List<ReservationTarget> targets = reservationTargetFacade.getReservableTargets(organId);
         List<ReservationFacilityResponse> facilities = targets.stream()
                 .map(ReservationFacilityResponse::from)
@@ -68,7 +67,7 @@ public class QueryReservationStatusService {
 
         int reservedTargetCount = currentSlot
                 .map(slot -> purposeReservationRepository.countReservableUnitReservations(
-                        organId, today, slot, ReservationStatus.RESERVATION, ReservationStatus.SUB_INCLUDE))
+                        organId, today, slot))
                 .orElse(0);
 
         return new ReservationStatusResponse(

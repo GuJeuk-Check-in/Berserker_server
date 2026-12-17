@@ -49,9 +49,8 @@ public class DeleteSubPurposeService {
             }
         }
 
-        // 마지막 하위 방문목적까지 지워졌으면 상위 방문목적 상태를 NONE으로 되돌린다
         if (subPurposes.size() == 1) {
-            purpose.changeToNone();
+            purpose.changeSubInclude(false);
         }
     }
 }

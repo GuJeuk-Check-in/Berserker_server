@@ -1,8 +1,8 @@
 package com.example.burserker.gujeuk.domain.purpose.domain;
 
 /**
- * 예약 단위. RESERVATION 상위 방문목적이면 subPurpose가 null이고,
- * SUB_INCLUDE 상위 방문목적의 하위 방문목적이면 subPurpose를 채운다.
+ * 예약 단위. 하위가 없는 상위 방문목적이면 subPurpose가 null이고,
+ * 하위 방문목적이면 subPurpose를 채운다.
  */
 public record ReservationTarget(
         Purpose purpose,

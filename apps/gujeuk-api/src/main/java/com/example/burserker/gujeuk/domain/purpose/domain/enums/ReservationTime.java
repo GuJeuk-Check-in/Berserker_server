@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 public enum ReservationTime {
     TIME_09_30(LocalTime.of(9,  30)),
     TIME_10_30(LocalTime.of(10, 30)),
+    TIME_11_30(LocalTime.of(11, 30)),
     TIME_13_30(LocalTime.of(13, 30)),
     TIME_14_30(LocalTime.of(14, 30)),
     TIME_15_30(LocalTime.of(15, 30)),

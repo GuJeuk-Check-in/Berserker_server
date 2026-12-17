@@ -32,16 +32,9 @@ public class SubPurpose extends BaseIdEntity {
     @Column(name = "sub_purpose_index", nullable = false)
     private int subPurposeIndex;
 
-    @Column(name = "reservation_status", nullable = false)
-    private boolean reservationStatus;
 
-    public boolean isReservable() {
-        return this.reservationStatus;
-    }
-
-    public void updateSubPurpose(String subPurposeName, boolean reservationStatus) {
+    public void updateSubPurpose(String subPurposeName) {
         this.subPurposeName = subPurposeName;
-        this.reservationStatus = reservationStatus;
     }
 
     public void updateSubPurposeIndex(int subPurposeIndex) {
