@@ -25,6 +25,9 @@ public class Purpose extends BaseIdEntity {
     @Column(name = "sub_include",nullable = false)
     private boolean subInclude;
 
+    @Column(name = "sub_fixed", nullable = false)
+    private boolean subFixed;
+
     public void updatePurpose(String purposeName) {
         this.purposeName = purposeName;
     }
