@@ -73,11 +73,4 @@ public interface PurposeReservationRepository extends JpaRepository<PurposeReser
             + "AND r.reservationDate >= :fromDate")
     void deletePurposeUnitReservationsFrom(
             @Param("purposeId") Long purposeId, @Param("fromDate") LocalDate fromDate);
-
-    // 하위 방문목적 단위 예약 중 기준일 이후 예약을 지운다 (예약 불가로 전환될 때)
-    @Modifying
-    @Query("DELETE FROM PurposeReservation r WHERE r.subPurpose.id = :subPurposeId "
-            + "AND r.reservationDate >= :fromDate")
-    void deleteSubPurposeUnitReservationsFrom(
-            @Param("subPurposeId") Long subPurposeId, @Param("fromDate") LocalDate fromDate);
 }
