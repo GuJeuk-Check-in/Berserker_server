@@ -6,6 +6,7 @@ import com.example.burserker.gujeuk.domain.purpose.domain.SubPurpose;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeRepository;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.SubPurposeRepository;
 import com.example.burserker.gujeuk.domain.purpose.exception.SubPurposeAlreadyExistException;
+import com.example.burserker.gujeuk.domain.purpose.exception.SubPurposeFixedException;
 import com.example.burserker.gujeuk.domain.purpose.exception.SubPurposeNotFoundException;
 import com.example.burserker.gujeuk.domain.purpose.presentation.dto.request.SubPurposeUpdateRequest;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,10 @@ public class UpdateSubPurposeService {
                 .orElseThrow(() -> SubPurposeNotFoundException.EXCEPTION);
 
         organFacade.getOrganById(organId);
+
+        if (purpose.isSubFixed()) {
+            throw SubPurposeFixedException.EXCEPTION;
+        }
 
         // 잠금 대기 중 다른 트랜잭션이 커밋한 변경(삭제 등)을 보기 위해 잠금 읽기로 다시 조회한다
         SubPurpose subPurpose = subPurposeRepository.findWithLockById(subPurposeId)
