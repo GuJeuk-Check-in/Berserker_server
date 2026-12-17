@@ -14,6 +14,8 @@ public interface PurposeRepository extends JpaRepository<Purpose, Long>, Purpose
 
     Optional<Purpose> findByOrganIdAndPurposeName(Long organId, String purposeName);
 
+    boolean existsByOrganIdAndPurposeNameAndIdNot(Long organId, String purposeName, Long id);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Purpose> findWithLockByIdAndOrganId(Long id, Long organId);
 

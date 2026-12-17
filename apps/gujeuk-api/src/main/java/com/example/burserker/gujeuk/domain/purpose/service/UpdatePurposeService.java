@@ -1,6 +1,8 @@
 package com.example.burserker.gujeuk.domain.purpose.service;
 
 import com.example.burserker.gujeuk.domain.organ.facade.OrganFacade;
+import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeRepository;
+import com.example.burserker.gujeuk.domain.purpose.exception.PurposeAlreadyExistException;
 import com.example.burserker.gujeuk.domain.purpose.facade.PurposeFacade;
 import com.example.burserker.gujeuk.domain.purpose.presentation.dto.request.PurposeRequest;
 import com.example.burserker.gujeuk.domain.purpose.domain.Purpose;
@@ -11,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class UpdatePurposeService {
+    private final PurposeRepository purposeRepository;
     private final PurposeFacade purposeFacade;
     private final OrganFacade organFacade;
 
@@ -20,6 +23,10 @@ public class UpdatePurposeService {
         Purpose purpose = purposeFacade.getPurposeWithLock(id, organId);
 
         organFacade.getOrganById(organId);
+
+        if (purposeRepository.existsByOrganIdAndPurposeNameAndIdNot(organId, purposeRequest.purpose(), id)) {
+            throw PurposeAlreadyExistException.EXCEPTION;
+        }
 
         purpose.updatePurpose(purposeRequest.purpose());
     }
