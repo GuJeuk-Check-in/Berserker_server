@@ -1,5 +1,6 @@
 package com.example.burserker.gujeuk.domain.purpose.presentation;
 
+import com.example.burserker.gujeuk.domain.purpose.presentation.dto.request.PurposeDescriptionRequest;
 import com.example.burserker.gujeuk.domain.purpose.presentation.dto.request.PurposeRequest;
 import com.example.burserker.gujeuk.domain.purpose.presentation.dto.request.SubPurposeRequest;
 import com.example.burserker.gujeuk.domain.purpose.presentation.dto.request.SubPurposeUpdateRequest;
@@ -22,6 +23,7 @@ import java.util.List;
 public class PurposeController {
     private final CreatePurposeService createPurposeService;
     private final UpdatePurposeService updatePurposeService;
+    private final UpdatePurposeDescriptionService updatePurposeDescriptionService;
     private final DeletePurposeService deletePurposeService;
     private final MovePurposeService movePurposeService;
     private final CreateSubPurposeService createSubPurposeService;
@@ -55,6 +57,15 @@ public class PurposeController {
             @RequestBody @Valid PurposeRequest purposeRequest
     ) {
         updatePurposeService.execute(userDetails.organ().getId(), id, purposeRequest);
+    }
+
+    @PatchMapping("/{id}/description")
+    public void updatePurposeDescription(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id,
+            @RequestBody @Valid PurposeDescriptionRequest request
+    ) {
+        updatePurposeDescriptionService.execute(userDetails.organ().getId(), id, request);
     }
 
     @PatchMapping("/sub/{id}")
