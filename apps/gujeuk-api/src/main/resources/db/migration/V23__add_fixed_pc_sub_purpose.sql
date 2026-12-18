@@ -1,5 +1,18 @@
-ALTER TABLE `purpose`
-    ADD COLUMN `sub_fixed` BOOLEAN NOT NULL DEFAULT FALSE;
+SET @sub_fixed_exists := (
+    SELECT COUNT(*) FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+      AND TABLE_NAME = 'purpose'
+      AND COLUMN_NAME = 'sub_fixed'
+);
+
+SET @ddl := IF(
+    @sub_fixed_exists = 0,
+    'ALTER TABLE `purpose` ADD COLUMN `sub_fixed` BOOLEAN NOT NULL DEFAULT FALSE',
+    'DO 0'
+);
+PREPARE stmt FROM @ddl;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 
 INSERT INTO `purpose` (`purpose`, `purpose_index`, `organ_id`, `sub_include`, `sub_fixed`)
 SELECT 'PC',
