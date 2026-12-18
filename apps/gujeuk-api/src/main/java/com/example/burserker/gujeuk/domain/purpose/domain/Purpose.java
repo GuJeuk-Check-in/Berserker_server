@@ -28,6 +28,9 @@ public class Purpose extends BaseIdEntity {
     @Column(name = "sub_fixed", nullable = false)
     private boolean subFixed;
 
+    @Column(length = 100)
+    private String description;
+
     public void updatePurpose(String purposeName) {
         this.purposeName = purposeName;
     }
@@ -38,5 +41,9 @@ public class Purpose extends BaseIdEntity {
 
     public void changeSubInclude(boolean subInclude) {
         this.subInclude = subInclude;
+    }
+
+    public void updateDescription(String description) {
+        this.description = description == null || description.isBlank() ? null : description.strip();
     }
 }

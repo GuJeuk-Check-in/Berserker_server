@@ -10,6 +10,7 @@ public record PurposeWithSubResponse(
         Long purposeId,
         String purpose,
         boolean subInclude,
+        String description,
         List<SubPurposeResponse> subPurposes
 ) {
     public static PurposeWithSubResponse of(Purpose purpose, List<SubPurposeResponse> subPurposes) {
@@ -17,6 +18,7 @@ public record PurposeWithSubResponse(
                 .purposeId(purpose.getId())
                 .purpose(purpose.getPurposeName())
                 .subInclude(purpose.isSubInclude())
+                .description(purpose.getDescription())
                 .subPurposes(subPurposes)
                 .build();
     }
