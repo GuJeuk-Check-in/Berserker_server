@@ -5,6 +5,7 @@ import com.example.burserker.gujeuk.domain.purpose.domain.Purpose;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeRepository;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeReservationRepository;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.SubPurposeRepository;
+import com.example.burserker.gujeuk.domain.purpose.exception.SubPurposeFixedException;
 import com.example.burserker.gujeuk.domain.purpose.facade.PurposeFacade;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,11 @@ public class DeletePurposeService {
         Purpose purpose = purposeFacade.getPurposeWithLock(id, organId);
 
         organFacade.getOrganById(organId);
+
+        if (purpose.isSubFixed()) {
+            throw SubPurposeFixedException.EXCEPTION;
+        }
+
         int purposeIndex = purpose.getPurposeIndex();
 
         purposeReservationRepository.deleteAllByPurposeId(purpose.getId());

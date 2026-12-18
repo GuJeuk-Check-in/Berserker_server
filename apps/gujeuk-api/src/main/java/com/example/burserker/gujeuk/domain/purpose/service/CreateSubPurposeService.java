@@ -8,6 +8,7 @@ import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeRepo
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeReservationRepository;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.SubPurposeRepository;
 import com.example.burserker.gujeuk.domain.purpose.exception.SubPurposeAlreadyExistException;
+import com.example.burserker.gujeuk.domain.purpose.exception.SubPurposeFixedException;
 import com.example.burserker.gujeuk.domain.purpose.presentation.dto.request.SubPurposeRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -34,6 +35,10 @@ public class CreateSubPurposeService {
         Organ organ = organFacade.getOrganById(organId);
 
         Purpose purpose = lockedPurpose.orElseGet(() -> createPurpose(organ, request.purpose()));
+
+        if (purpose.isSubFixed()) {
+            throw SubPurposeFixedException.EXCEPTION;
+        }
 
         if (!purpose.isSubInclude()) {
             purposeReservationRepository.deletePurposeUnitReservationsFrom(
