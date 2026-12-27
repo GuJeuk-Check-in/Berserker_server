@@ -6,6 +6,7 @@ import com.example.burserker.gujeuk.domain.purpose.domain.SubPurpose;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeRepository;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.PurposeReservationRepository;
 import com.example.burserker.gujeuk.domain.purpose.domain.repository.SubPurposeRepository;
+import com.example.burserker.gujeuk.domain.purpose.exception.SubPurposeFixedException;
 import com.example.burserker.gujeuk.domain.purpose.exception.SubPurposeNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,6 +30,10 @@ public class DeleteSubPurposeService {
                 .orElseThrow(() -> SubPurposeNotFoundException.EXCEPTION);
 
         organFacade.getOrganById(organId);
+
+        if (purpose.isSubFixed()) {
+            throw SubPurposeFixedException.EXCEPTION;
+        }
 
         // 잠금 대기 중 다른 트랜잭션이 커밋한 변경을 보기 위해 하위 방문목적 전체를 잠금 읽기로 조회한다
         List<SubPurpose> subPurposes = subPurposeRepository.findAllWithLockByPurposeId(purpose.getId());

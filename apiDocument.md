@@ -53,7 +53,7 @@
 | reservationTime | string | X | 함께 예약할 시작 시각 (`HH:mm`, 09:30~20:30). 없으면 예약을 생성하지 않습니다. |
 | subPurposeId | long | X | 하위 방문목적 단위로 예약할 때 하위 방문목적 ID. `purpose`의 하위여야 합니다. |
 
-회원 생성 → 체크인 기록 저장 → `reservationTime`이 있을 때 예약 저장 순서로 처리합니다. 예약 시간이 있어도 체크인을 함께 저장하므로 `visitTime`은 필수입니다. 예약은 `reservationStatus=RESERVATION`인 방문 목적, 또는 `SUB_INCLUDE` 방문 목적의 `subPurposeReservation=true`인 하위 방문목적(`subPurposeId`)에만 가능하며, 예약 슬롯 충돌 등으로 실패하면 이번 요청의 회원 생성·체크인도 함께 롤백됩니다.
+회원 생성 → 체크인 기록 저장 → `reservationTime`이 있을 때 예약 저장 순서로 처리합니다. 예약 시간이 있어도 체크인을 함께 저장하므로 `visitTime`은 필수입니다. 예약은 `subInclude=false`인 방문목적, 또는 `subInclude=true`인 방문목적의 하위 방문목적(`subPurposeId`)에만 가능하며, 예약 슬롯 충돌 등으로 실패하면 이번 요청의 회원 생성·체크인도 함께 롤백됩니다.
 
 **Response (201 Created)**: 본문 없음
 
@@ -811,15 +811,13 @@ Body: Excel 파일 (byte[])
 **Request Body**
 ```json
 {
-  "purpose": "string",
-  "reservationStatus": "RESERVATION|NONE"
+  "purpose": "string"
 }
 ```
 
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|------|------|
 | purpose | string | O | 방문목적 (1~30자) |
-| reservationStatus | string | O | 예약 상태 (`RESERVATION`: 예약 필요, `NONE`: 예약 불필요). `SUB_INCLUDE`는 하위 방문목적 생성(`POST /purpose/sub`)에서만 설정됩니다 |
 
 **Response (201 Created)**
 ```
@@ -829,9 +827,6 @@ Body: Excel 파일 (byte[])
 **Error List**
 <details>
 <summary><code>409</code> PURPOSE_ALREADY_EXIST - 이미 존재하는 방문 목적입니다</summary>
-</details>
-<details>
-<summary><code>400</code> SUB_INCLUDE_NOT_ALLOWED - 하위 방문목적 생성으로만 설정할 수 있는 상태입니다</summary>
 </details>
 <details>
 <summary><code>400</code> BAD_REQUEST - 요청 데이터 검증 실패</summary>
@@ -859,19 +854,15 @@ Body: Excel 파일 (byte[])
 **Request Body**
 ```json
 {
-  "purpose": "string",
-  "reservationStatus": "RESERVATION|NONE|SUB_INCLUDE"
+  "purpose": "string"
 }
 ```
 
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|------|------|
 | purpose | string | O | 방문목적 (1~30자) |
-| reservationStatus | string | O | 예약 상태 (`RESERVATION`: 예약 필요, `NONE`: 예약 불필요, `SUB_INCLUDE`: 하위 방문 목적 있음) |
 
-- 하위 방문목적이 있는 방문목적은 `reservationStatus`를 `SUB_INCLUDE`로만 보낼 수 있습니다 (이름만 수정 가능).
-- 하위 방문목적이 없는 방문목적은 `SUB_INCLUDE`로 바꿀 수 없습니다. `SUB_INCLUDE`는 하위 방문목적 생성(`POST /purpose/sub`)에서만 설정됩니다.
-- `RESERVATION`에서 다른 상태로 바꾸면 그 방문목적의 오늘 이후 예약을 삭제합니다. 지난 예약은 남깁니다.
+- 이름만 수정합니다. 하위 방문목적 포함 여부와 예약은 바뀌지 않습니다.
 
 **Response (200 OK)**
 ```
@@ -884,12 +875,6 @@ Body: Excel 파일 (byte[])
 </details>
 <details>
 <summary><code>409</code> PURPOSE_ALREADY_EXIST - 이미 존재하는 방문 목적입니다</summary>
-</details>
-<details>
-<summary><code>409</code> PURPOSE_STATUS_FIXED - 하위 방문목적이 있는 방문목적은 예약 상태를 변경할 수 없습니다</summary>
-</details>
-<details>
-<summary><code>400</code> SUB_INCLUDE_NOT_ALLOWED - 하위 방문목적 생성으로만 설정할 수 있는 상태입니다</summary>
 </details>
 <details>
 <summary><code>401</code> INVALID_TOKEN - 유효하지 않은 토큰입니다</summary>
@@ -912,6 +897,7 @@ Body: Excel 파일 (byte[])
 | id | long | 방문목적 ID |
 
 - 방문목적을 삭제하면 그 아래의 하위 방문목적과 예약도 함께 삭제됩니다.
+- `sub_fixed`가 `true`인 방문목적(V23이 만든 구즉 `PC`)은 삭제할 수 없습니다.
 
 **Response (204 No Content)**
 ```
@@ -921,6 +907,9 @@ Body: Excel 파일 (byte[])
 **Error List**
 <details>
 <summary><code>404</code> PURPOSE_NOT_FOUND - 존재하지 않는 방문목적입니다</summary>
+</details>
+<details>
+<summary><code>409</code> SUB_PURPOSE_FIXED - 서버에서 고정으로 관리하는 방문목적입니다</summary>
 </details>
 <details>
 <summary><code>401</code> INVALID_TOKEN - 유효하지 않은 토큰입니다</summary>
@@ -947,7 +936,7 @@ Body: Excel 파일 (byte[])
 {
   "id": 1,
   "purpose": "string",
-  "reservationStatus": "NONE"
+  "subInclude": false
 }
 ```
 
@@ -968,7 +957,7 @@ Body: Excel 파일 (byte[])
 | **토큰 필요** | X |
 
 - 관리자 웹, 체크인 웹, Flutter V1·V2가 쓰는 기존 배열 응답입니다. 모든 클라이언트가 `/purpose/all/with-sub`로 옮기면 제거합니다.
-- 하위 방문목적은 포함하지 않습니다.
+- 하위 방문목적은 포함하지 않습니다. 서버 고정 항목인 PC 1~4번도 내려가지 않으므로 관리자 방 목적 목록은 이 API를 사용합니다.
 
 **Response (200 OK)**
 ```json
@@ -976,12 +965,12 @@ Body: Excel 파일 (byte[])
   {
     "id": 1,
     "purpose": "string",
-    "reservationStatus": "RESERVATION"
+    "subInclude": true
   },
   {
     "id": 2,
     "purpose": "string",
-    "reservationStatus": "NONE"
+    "subInclude": false
   }
 ]
 ```
@@ -1007,32 +996,27 @@ Body: Excel 파일 (byte[])
 - 하위 방문목적이 없는 방문목적은 `subPurposes`가 빈 배열(`[]`)이다.
 - 하위 방문목적 이름은 중복될 수 있으므로 `subPurposeId`로 구분한다.
 - 등록된 방문목적이 없으면 `purposes`가 빈 배열이다.
+- `PC`의 PC 1~4번은 서버가 고정으로 관리하는 하위 방문목적이며 이 응답에 포함된다.
 
 **Response (200 OK)**
 ```json
 {
   "purposes": [
     {
-      "purposeId": 3,
-      "purpose": "게임",
-      "reservationStatus": "SUB_INCLUDE",
+      "purposeId": 1,
+      "purpose": "PC",
+      "subInclude": true,
       "subPurposes": [
-        {
-          "subPurposeId": 1,
-          "subPurpose": "PC 1",
-          "subPurposeReservation": true
-        },
-        {
-          "subPurposeId": 2,
-          "subPurpose": "PC 2",
-          "subPurposeReservation": true
-        }
+        { "subPurposeId": 1, "subPurpose": "PC 1번" },
+        { "subPurposeId": 2, "subPurpose": "PC 2번" },
+        { "subPurposeId": 3, "subPurpose": "PC 3번" },
+        { "subPurposeId": 4, "subPurpose": "PC 4번" }
       ]
     },
     {
-      "purposeId": 5,
-      "purpose": "음악실",
-      "reservationStatus": "RESERVATION",
+      "purposeId": 2,
+      "purpose": "플스",
+      "subInclude": false,
       "subPurposes": []
     }
   ]
@@ -1044,11 +1028,10 @@ Body: Excel 파일 (byte[])
 | purposes | object[] | 방문목적 목록 |
 | purposes[].purposeId | long | 방문목적 ID |
 | purposes[].purpose | string | 방문목적 이름 |
-| purposes[].reservationStatus | string | `RESERVATION`(예약 필요), `NONE`(예약 없이 이용), `SUB_INCLUDE`(하위 방문목적 포함) |
+| purposes[].subInclude | boolean | 하위 방문목적이 있으면 `true`. `true`면 하위 방문목적 단위로, `false`면 방문목적 단위로 예약한다 |
 | purposes[].subPurposes | object[] | 하위 방문목적 목록. 없으면 `[]` |
 | purposes[].subPurposes[].subPurposeId | long | 하위 방문목적 ID |
 | purposes[].subPurposes[].subPurpose | string | 하위 방문목적 이름 |
-| purposes[].subPurposes[].subPurposeReservation | boolean | 예약이 필요하면 `true` |
 
 **Error List**
 <details>
@@ -1104,24 +1087,20 @@ Body: Excel 파일 (byte[])
 **Request Body**
 ```json
 {
-  "purpose": "게임",
-  "reservationStatus": "SUB_INCLUDE",
-  "subPurpose": "PC 1",
-  "subPurposeReservation": true
+  "purpose": "string",
+  "subPurpose": "string"
 }
 ```
 
 | 필드 | 타입 | 필수 | 설명 |
 |------|------|------|------|
 | purpose | string | O | 상위 방문목적 이름 (1~30자) |
-| reservationStatus | string | O | 상위 방문목적 상태. 이 API에서는 항상 `SUB_INCLUDE`로 저장됩니다 |
 | subPurpose | string | O | 하위 방문목적 이름 (1~30자) |
-| subPurposeReservation | boolean | O | 하위 시설 예약 필요 여부 (`true`: 예약 필요, `false`: 예약 불필요) |
 
 - `purpose`가 기관에 없으면 방문목적을 새로 만들고, 그 아래에 하위 방문목적을 만듭니다. 새 방문목적의 정렬 순서는 방문목적 목록의 맨 뒤로 자동 부여됩니다.
-- 이미 있는 방문목적이면 `reservationStatus`를 `SUB_INCLUDE`로 바꾸고 그 아래에 하위 방문목적을 만듭니다.
-- `RESERVATION`이던 방문목적이 `SUB_INCLUDE`로 바뀌면 상위 방문목적 단위의 오늘 이후 예약을 삭제합니다. 이후에는 하위 방문목적 단위로 예약합니다.
-- 하위 방문목적이 하나라도 있는 방문목적의 `reservationStatus`는 `SUB_INCLUDE`로 고정됩니다.
+- 이미 있는 방문목적이면 `subInclude`를 `true`로 바꾸고 그 아래에 하위 방문목적을 만듭니다.
+- `subInclude`가 `false`에서 `true`로 바뀌면 상위 방문목적 단위의 오늘 이후 예약을 삭제합니다. 이후에는 하위 방문목적 단위로 예약합니다.
+- 고정 여부는 이름이 아니라 방문목적의 `sub_fixed` 값으로 판단합니다. V23이 만든 구즉 `PC`만 `true`이며, 이 방문목적에 하위 방문목적을 추가하거나 그 하위 방문목적(PC 1~4번)을 수정(`PATCH /purpose/sub/{id}`)·삭제(`DELETE /purpose/sub/{id}`)하면 409 `SUB_PURPOSE_FIXED`입니다. 관리자가 새로 만든 방문목적은 이름이 `PC`여도 `false`라 하위 방문목적을 추가할 수 있습니다.
 - 같은 방문목적 안에서 하위 방문목적 이름은 중복될 수 없습니다. 다른 방문목적에는 같은 이름이 있어도 됩니다.
 - 하위 방문목적의 정렬 순서는 해당 방문목적의 하위 목록 맨 뒤로 자동 부여됩니다.
 
@@ -1132,7 +1111,7 @@ Body: Excel 파일 (byte[])
 
 **Error List**
 <details>
-<summary><code>400</code> BAD_REQUEST - purpose 또는 subPurpose가 비어 있거나 30자를 넘을 때, reservationStatus 또는 subPurposeReservation이 없을 때</summary>
+<summary><code>400</code> BAD_REQUEST - purpose 또는 subPurpose가 비어 있거나 30자를 넘을 때</summary>
 </details>
 <details>
 <summary><code>401</code> INVALID_TOKEN - 유효하지 않은 토큰입니다</summary>
@@ -1142,6 +1121,9 @@ Body: Excel 파일 (byte[])
 </details>
 <details>
 <summary><code>409</code> SUB_PURPOSE_ALREADY_EXIST - 이미 존재하는 하위 방문목적입니다</summary>
+</details>
+<details>
+<summary><code>409</code> SUB_PURPOSE_FIXED - 서버에서 고정으로 관리하는 방문목적입니다</summary>
 </details>
 
 ---
@@ -1185,8 +1167,7 @@ Body: Excel 파일 (byte[])
 | PURPOSE_NOT_FOUND | 404 | 존재하지 않는 방문목적입니다 |
 | PURPOSE_ALREADY_EXIST | 409 | 이미 존재하는 방문 목적입니다 |
 | SUB_PURPOSE_ALREADY_EXIST | 409 | 이미 존재하는 하위 방문목적입니다 |
-| PURPOSE_STATUS_FIXED | 409 | 하위 방문목적이 있는 방문목적은 예약 상태를 변경할 수 없습니다 |
-| SUB_INCLUDE_NOT_ALLOWED | 400 | 하위 방문목적 생성으로만 설정할 수 있는 상태입니다 |
+| SUB_PURPOSE_FIXED | 409 | 서버에서 고정으로 관리하는 방문목적입니다 |
 
 ### 기타 에러
 | 에러 코드 | HTTP 상태 | 설명 |
@@ -1245,11 +1226,11 @@ Body: Excel 파일 (byte[])
 
 | 예약 단위 | 조건 | 지정 방법 |
 |------|------|------|
-| 상위 방문목적 | `reservationStatus=RESERVATION` | `purposeId` (또는 기존 앱 호환용 `purpose` 이름) |
-| 하위 방문목적 | 상위가 `SUB_INCLUDE`이고 `subPurposeReservation=true` | `subPurposeId` (`purposeId`를 함께 보내면 상위가 일치해야 함) |
+| 상위 방문목적 | `subInclude=false` | `purposeId` (또는 기존 앱 호환용 `purpose` 이름) |
+| 하위 방문목적 | 상위가 `subInclude=true` | `subPurposeId` (`purposeId`를 함께 보내면 상위가 일치해야 함) |
 
 - 우선순위: `subPurposeId` → `purposeId` → `purpose` 이름. 셋 다 없으면 400 `RESERVATION_TARGET_REQUIRED`입니다.
-- `SUB_INCLUDE` 상위 방문목적 자체나 `subPurposeReservation=false`인 하위 방문목적은 400 `RESERVATION_NOT_ALLOWED`입니다.
+- `subInclude=true`인 상위 방문목적 자체는 400 `RESERVATION_NOT_ALLOWED`입니다.
 - 다른 기관의 하위 방문목적이거나 `purposeId`와 상위가 다르면 404 `SUB_PURPOSE_NOT_FOUND`입니다.
 
 ### 예약 가능 방문 목적 조회 `GET /user/reservation/purpose`
@@ -1260,17 +1241,17 @@ Body: Excel 파일 (byte[])
     {
       "id": 3,
       "purpose": "게임",
-      "reservationStatus": "SUB_INCLUDE",
+      "subInclude": true,
       "subPurposes": [
-        { "subPurposeId": 1, "subPurpose": "PC 1", "subPurposeReservation": true }
+        { "subPurposeId": 1, "subPurpose": "PC 1번" }
       ]
     },
-    { "id": 5, "purpose": "음악실", "reservationStatus": "RESERVATION", "subPurposes": [] }
+    { "id": 5, "purpose": "음악실", "subInclude": false, "subPurposes": [] }
   ]
 }
 ```
 
-- 기존 필드(`id`, `purpose`, `reservationStatus`)는 그대로이고 `subPurposes`가 추가되었습니다.
+- `reservationStatus`는 `subInclude`(boolean)로 바뀌었고, `subPurposes[].subPurposeReservation`은 제거되었습니다.
 
 ### 예약 가능 시간 조회 `GET /user/reservation`
 
@@ -1307,9 +1288,7 @@ Body: Excel 파일 (byte[])
 
 | 변경 | 정리되는 예약 |
 |------|------|
-| 방문목적 `RESERVATION` → `NONE` (`PATCH /purpose/{id}`) | 그 방문목적 단위의 오늘 이후 예약 |
-| 방문목적 `RESERVATION` → `SUB_INCLUDE` (`POST /purpose/sub`) | 그 방문목적 단위의 오늘 이후 예약 |
-| 하위 방문목적 `subPurposeReservation` true → false (`PATCH /purpose/sub/{id}`) | 그 하위 방문목적의 오늘 이후 예약 |
+| 방문목적 `subInclude` false → true (`POST /purpose/sub`) | 그 방문목적 단위의 오늘 이후 예약 |
 | 하위 방문목적 삭제 (`DELETE /purpose/sub/{id}`) | 그 하위 방문목적의 모든 예약 |
 | 방문목적 삭제 (`DELETE /purpose/{id}`) | 그 방문목적과 하위 방문목적의 모든 예약 |
 

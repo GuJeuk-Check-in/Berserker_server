@@ -28,6 +28,7 @@ public enum ErrorCode {
     PURPOSE_ALREADY_EXIST(409, "이미 존재하는 방문 목적입니다."),
     SUB_PURPOSE_ALREADY_EXIST(409, "이미 존재하는 하위 방문목적입니다."),
     SUB_PURPOSE_NOT_FOUND(404, "존재하지 않는 하위 방문목적입니다."),
+    SUB_PURPOSE_FIXED(409, "서버에서 고정으로 관리하는 방문목적입니다."),
 
     RESERVATION_NOT_ALLOWED(400, "예약할 수 없는 방문 목적입니다."),
     RESERVATION_TARGET_REQUIRED(400, "예약할 방문 목적을 선택해주세요."),
