@@ -94,6 +94,7 @@ public class SearchSchoolService {
             case "초등학교" -> SchoolType.ELEMENTARY;
             case "중학교" -> SchoolType.MIDDLE;
             case "고등학교" -> SchoolType.HIGH;
+            case "특수학교" -> SchoolType.SPECIAL;
             default -> SchoolType.OTHER;
         };
     }

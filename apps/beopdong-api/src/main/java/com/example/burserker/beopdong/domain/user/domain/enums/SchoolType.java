@@ -4,5 +4,7 @@ public enum SchoolType {
     ELEMENTARY,
     MIDDLE,
     HIGH,
+    SPECIAL,
+    UNENROLLED,
     OTHER
 }
