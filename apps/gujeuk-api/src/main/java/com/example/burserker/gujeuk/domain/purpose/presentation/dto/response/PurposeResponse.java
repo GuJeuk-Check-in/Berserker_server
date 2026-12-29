@@ -7,13 +7,15 @@ import lombok.Builder;
 public record PurposeResponse(
         Long id,
         String purpose,
-        boolean subInclude
+        boolean subInclude,
+        String description
 ) {
     public static PurposeResponse from(Purpose purpose) {
         return PurposeResponse.builder()
                 .id(purpose.getId())
                 .purpose(purpose.getPurposeName())
                 .subInclude(purpose.isSubInclude())
+                .description(purpose.getDescription())
                 .build();
     }
 }

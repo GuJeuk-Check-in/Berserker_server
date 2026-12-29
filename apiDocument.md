@@ -958,19 +958,22 @@ Body: Excel 파일 (byte[])
 
 - 관리자 웹, 체크인 웹, Flutter V1·V2가 쓰는 기존 배열 응답입니다. 모든 클라이언트가 `/purpose/all/with-sub`로 옮기면 제거합니다.
 - 하위 방문목적은 포함하지 않습니다. 서버 고정 항목인 PC 1~4번도 내려가지 않으므로 관리자 방 목적 목록은 이 API를 사용합니다.
+- `description`은 방문목적 설명이며 없으면 `null`입니다.
 
 **Response (200 OK)**
 ```json
 [
   {
     "id": 1,
-    "purpose": "string",
-    "subInclude": true
+    "purpose": "PC",
+    "subInclude": true,
+    "description": null
   },
   {
     "id": 2,
-    "purpose": "string",
-    "subInclude": false
+    "purpose": "노래방",
+    "subInclude": false,
+    "description": "노래방 최대 4인"
   }
 ]
 ```
@@ -1006,6 +1009,7 @@ Body: Excel 파일 (byte[])
       "purposeId": 1,
       "purpose": "PC",
       "subInclude": true,
+      "description": null,
       "subPurposes": [
         { "subPurposeId": 1, "subPurpose": "PC 1번" },
         { "subPurposeId": 2, "subPurpose": "PC 2번" },
@@ -1015,8 +1019,9 @@ Body: Excel 파일 (byte[])
     },
     {
       "purposeId": 2,
-      "purpose": "플스",
+      "purpose": "노래방",
       "subInclude": false,
+      "description": "노래방 최대 4인",
       "subPurposes": []
     }
   ]
@@ -1029,6 +1034,7 @@ Body: Excel 파일 (byte[])
 | purposes[].purposeId | long | 방문목적 ID |
 | purposes[].purpose | string | 방문목적 이름 |
 | purposes[].subInclude | boolean | 하위 방문목적이 있으면 `true`. `true`면 하위 방문목적 단위로, `false`면 방문목적 단위로 예약한다 |
+| purposes[].description | string \| null | 방문목적 설명. 없으면 `null`. 하위 방문목적에는 설명이 없다 |
 | purposes[].subPurposes | object[] | 하위 방문목적 목록. 없으면 `[]` |
 | purposes[].subPurposes[].subPurposeId | long | 하위 방문목적 ID |
 | purposes[].subPurposes[].subPurpose | string | 하위 방문목적 이름 |
@@ -1036,6 +1042,54 @@ Body: Excel 파일 (byte[])
 **Error List**
 <details>
 <summary><code>500</code> INTERNAL_SERVER_ERROR - 서버 내부 오류가 발생했습니다</summary>
+</details>
+
+---
+
+### 5-2. 방문목적 설명 수정
+| 항목 | 내용 |
+|------|------|
+| **Domain** | Purpose |
+| **기능** | 방문목적 설명 저장·수정·삭제 |
+| **HTTP Method** | `PATCH` |
+| **API Path** | `/purpose/{id}/description` |
+| **토큰 필요** | O (Access Token) |
+
+**Path Parameters**
+| 파라미터 | 타입 | 설명 |
+|----------|------|------|
+| id | long | 방문목적 ID |
+
+**Request Body**
+```json
+{
+  "description": "노래방 최대 4인"
+}
+```
+
+| 필드 | 타입 | 필수 | 설명 |
+|------|------|------|------|
+| description | string \| null | X | 방문목적 설명 (최대 100자) |
+
+- 설명만 바꿉니다. 이름, 하위 방문목적, 예약은 바뀌지 않습니다.
+- `null`, 빈 문자열, 공백만 있는 문자열을 보내면 설명을 지우고 `null`로 저장합니다.
+- 앞뒤 공백은 지우고 저장합니다.
+- 로그인한 기관의 방문목적만 수정할 수 있습니다.
+
+**Response (200 OK)**
+```
+없음 (void)
+```
+
+**Error List**
+<details>
+<summary><code>400</code> BAD_REQUEST - 방문목적 설명은 100자 이하로 입력해주세요.</summary>
+</details>
+<details>
+<summary><code>404</code> PURPOSE_NOT_FOUND - 존재하지 않는 방문목적입니다</summary>
+</details>
+<details>
+<summary><code>401</code> INVALID_TOKEN - 유효하지 않은 토큰입니다</summary>
 </details>
 
 ---
@@ -1242,14 +1296,17 @@ Body: Excel 파일 (byte[])
       "id": 3,
       "purpose": "게임",
       "subInclude": true,
+      "description": null,
       "subPurposes": [
         { "subPurposeId": 1, "subPurpose": "PC 1번" }
       ]
     },
-    { "id": 5, "purpose": "음악실", "subInclude": false, "subPurposes": [] }
+    { "id": 5, "purpose": "노래방", "subInclude": false, "description": "노래방 최대 4인", "subPurposes": [] }
   ]
 }
 ```
+
+- `description`은 방문목적 설명이며 없으면 `null`입니다. 하위 방문목적에는 설명이 없습니다.
 
 - `reservationStatus`는 `subInclude`(boolean)로 바뀌었고, `subPurposes[].subPurposeReservation`은 제거되었습니다.
 
