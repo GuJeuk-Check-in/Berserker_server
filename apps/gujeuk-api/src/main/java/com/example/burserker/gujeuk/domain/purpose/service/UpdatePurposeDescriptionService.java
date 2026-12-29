@@ -14,7 +14,7 @@ public class UpdatePurposeDescriptionService {
 
     @Transactional
     public void execute(Long organId, Long id, PurposeDescriptionRequest request) {
-        Purpose purpose = purposeFacade.getPurposeByIdAndOrganId(id, organId);
+        Purpose purpose = purposeFacade.getPurposeWithLock(id, organId);
         purpose.updateDescription(request.description());
     }
 }
