@@ -55,8 +55,8 @@ public class UserSignUpService {
             }
         });
 
-        int grade = schoolGradeService.validateGrade(
-                request.schoolType(), request.grade()
+        var schoolInfo = schoolGradeService.resolveSchool(
+                request.schoolType(), request.school(), request.grade(), request.birthYMD()
         );
 
         User user = User.create(
@@ -64,8 +64,8 @@ public class UserSignUpService {
                 request.gender(),
                 request.phone(),
                 request.birthYMD(),
-                grade,
-                request.school(),
+                schoolInfo.grade(),
+                schoolInfo.school(),
                 request.route(),
                 request.routeDetail(),
                 request.address(),

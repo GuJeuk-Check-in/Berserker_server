@@ -11,8 +11,7 @@ public record UpdateUserRequest(
         @NotBlank(message = "이름을 입력해주세요.")
         String name,
 
-        @NotNull(message = "학년을 선택해주세요.")
-        @Min(value = 1, message = "학년을 다시 확인해 봐요!")
+        @Min(value = 0, message = "학년을 다시 확인해 봐요!")
         @Max(value = 6, message = "학년을 다시 확인해 봐요!")
         Integer grade,
 
@@ -24,7 +23,6 @@ public record UpdateUserRequest(
         @NotBlank(message = "주소를 입력해주세요.")
         String address,
 
-        @NotBlank(message = "학교를 선택해주세요.")
         String school,
 
         @NotNull(message = "성별을 선택해주세요.")
@@ -38,7 +36,6 @@ public record UpdateUserRequest(
         @PastOrPresent(message = "생년월일을 다시 확인해 봐요!")
         LocalDate birthYMD,
 
-        @NotNull(message = "학교를 검색하여 선택해주세요.")
         SchoolType schoolType,
 
         @NotNull(message = "가입일을 입력해주세요.")

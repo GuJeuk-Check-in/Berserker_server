@@ -23,12 +23,10 @@ public record UserSignUpRequest(
         @PastOrPresent(message = "생년월일을 다시 확인해 봐요!")
         LocalDate birthYMD,
 
-        @NotNull(message = "학년을 선택해주세요.")
-        @Min(value = 1, message = "학년을 다시 확인해 봐요!")
+        @Min(value = 0, message = "학년을 다시 확인해 봐요!")
         @Max(value = 6, message = "학년을 다시 확인해 봐요!")
         Integer grade,
 
-        @NotBlank(message = "학교를 선택해주세요.")
         String school,
 
         @NotNull(message = "문화센터를 알게 된 경로를 선택해주세요.")
@@ -43,7 +41,6 @@ public record UserSignUpRequest(
         @AssertTrue(message = "개인정보 수집 및 이용에 동의해주세요.")
         Boolean privacyAgreed,
 
-        @NotNull(message = "학교를 검색하여 선택해주세요.")
         SchoolType schoolType,
 
         @NotEmpty(message = "이용대장을 선택해주세요.")

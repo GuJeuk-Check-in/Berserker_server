@@ -32,14 +32,14 @@ public class UpdateUserService {
             throw UserPhoneAlreadyExistsException.EXCEPTION;
         }
 
-        int grade = schoolGradeService.validateGrade(
-                request.schoolType(), request.grade()
+        var schoolInfo = schoolGradeService.resolveSchool(
+                request.schoolType(), request.school(), request.grade(), request.birthYMD()
         );
 
         user.updateUser(
                 request.name(),
-                grade,
-                request.school(),
+                schoolInfo.grade(),
+                schoolInfo.school(),
                 request.route(),
                 request.routeDetail(),
                 request.address(),

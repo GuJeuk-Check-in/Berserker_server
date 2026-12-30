@@ -167,7 +167,7 @@ public final class ExcelGenerator {
             for (User user : users) {
                 String route = user.getRoute() == null ? "" : user.getRoute().getLabel();
                 if (user.getRoute() == Route.OTHER && user.getRouteDetail() != null && !user.getRouteDetail().isBlank()) route += " (" + user.getRouteDetail() + ")";
-                Object[] values = {user.getName(), user.getSchool(), user.getGrade(), user.getGender() == Gender.MAN ? "남" : "여",
+                Object[] values = {user.getName(), user.getSchool(), user.getGrade() == 0 ? "" : user.getGrade(), user.getGender() == Gender.MAN ? "남" : "여",
                         user.getBirthYMD(), user.getPhone(), user.getAddress(), route, user.getVisitCount(), user.getApplyDate()};
                 for (int c = 0; c < values.length; c++) set(sheet, row, c, values[c], c == 4 || c == 9 ? s.date : c == 5 ? s.text : s.body);
                 sheet.getRow(row++).setHeightInPoints(30);
