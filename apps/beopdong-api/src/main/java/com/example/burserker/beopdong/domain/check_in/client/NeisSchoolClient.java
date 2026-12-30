@@ -44,6 +44,7 @@ public class NeisSchoolClient {
                             .queryParam("Type", "json")
                             .queryParam("pIndex", page)
                             .queryParam("pSize", 100)
+                            .queryParam("ATPT_OFCDC_SC_CODE", "G10")
                             .queryParam("SCHUL_NM", "{name}")
                             .build(name))
                     .retrieve()
