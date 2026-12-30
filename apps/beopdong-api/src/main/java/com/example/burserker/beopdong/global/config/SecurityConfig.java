@@ -48,7 +48,6 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/organ").permitAll()
-                        .requestMatchers(HttpMethod.PATCH, "/organ").permitAll()
                         .requestMatchers(HttpMethod.GET, "/purpose").permitAll()
                         .requestMatchers(HttpMethod.GET, "/log/organ", "/log/organ/**").authenticated()
                         .requestMatchers(HttpMethod.GET, "/log", "/log/{logId}").permitAll()
